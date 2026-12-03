@@ -1,0 +1,101 @@
+"use client";
+
+import { Component, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import dynamic from "next/dynamic";
+import { TourHud } from "@/components/tour/tour-hud";
+import { useTourStore } from "@/store/tour-store";
+import { LoadingScreen } from "./loading-screen";
+import { labelPortal } from "./label-portal";
+import type { TourData } from "./tour-data";
+
+// three / R3F / drei / gsap live only behind this lazy, client-only import.
+const TourCanvas = dynamic(() => import("./tour-canvas").then((m) => m.TourCanvas), {
+  ssr: false,
+  loading: () => null,
+});
+
+const noop = () => () => {};
+
+let webglCache: boolean | null = null;
+function detectWebGl(): boolean {
+  if (webglCache !== null) return webglCache;
+  webglCache = probeWebGl();
+  return webglCache;
+}
+
+function probeWebGl(): boolean {
+  try {
+    const c = document.createElement("canvas");
+    return Boolean(c.getContext("webgl2") ?? c.getContext("webgl"));
+  } catch {
+    return false;
+  }
+}
+
+/** Landing element rendered by the server page; hidden from AT/keyboard while the tour covers it. */
+const LANDING_ID = "landing-root";
+/** If the scene hasn't rendered by then (chunk/GPU failure), drop back to the landing. */
+const READY_TIMEOUT_MS = 20000;
+
+class CanvasBoundary extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch() {
+    this.props.onError();
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+export function TourExperience({ data }: { data: TourData }) {
+  // false on the server and during hydration, so the server HTML is always the landing.
+  const webgl = useSyncExternalStore(noop, detectWebGl, () => false);
+  const [failed, setFailed] = useState(false);
+  const active = webgl && !failed;
+
+  useEffect(() => {
+    if (!active) return;
+    const store = useTourStore.getState();
+    store.reset();
+    store.setAvailable(data.available);
+    const landing = document.getElementById(LANDING_ID);
+    const root = document.documentElement;
+    const prevOverflow = root.style.overflow;
+    landing?.setAttribute("inert", "");
+    landing?.setAttribute("aria-hidden", "true");
+    root.style.overflow = "hidden";
+    const timeout = window.setTimeout(() => {
+      if (useTourStore.getState().status === "loading") setFailed(true);
+    }, READY_TIMEOUT_MS);
+    return () => {
+      window.clearTimeout(timeout);
+      landing?.removeAttribute("inert");
+      landing?.removeAttribute("aria-hidden");
+      root.style.overflow = prevOverflow;
+      // The store is a module singleton: reset so a return visit goes through loading again.
+      useTourStore.getState().reset();
+    };
+  }, [active, data.available]);
+
+  if (!active) return null;
+
+  return (
+    <div className="fade-in-0 animate-in fixed inset-0 z-30 h-dvh overflow-hidden bg-phase-bg duration-300 motion-reduce:animate-none">
+      <CanvasBoundary onError={() => setFailed(true)}>
+        <TourCanvas />
+      </CanvasBoundary>
+      <div
+        ref={(el) => {
+          labelPortal.current = el;
+        }}
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+      />
+      <LoadingScreen name={data.fullName} />
+      {/* After the overlay in DOM order and with a higher z-index: "Skip tour" is never covered. */}
+      <TourHud name={data.fullName} />
+    </div>
+  );
+}

@@ -38,7 +38,7 @@ const PHASE_ICONS: Record<Phase, LucideIcon> = {
 };
 
 const TRIGGER_CLASS =
-  "inline-flex h-9 w-32 items-center gap-2 rounded-full border border-border bg-background/70 px-3 text-sm font-medium shadow-xs backdrop-blur";
+  "inline-flex h-9 w-40 items-center gap-2 rounded-full border border-border bg-background/70 px-3 text-sm font-medium shadow-xs backdrop-blur";
 
 /** Compact theme control: Auto, Light, Dark, or pin a time of day. */
 export function ThemeSwitcher({ className }: { className?: string }) {
