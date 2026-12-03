@@ -10,11 +10,11 @@ Cap: 150 lines. Format: [README.md](README.md) §2.
 ## Stack & architecture
 - [imp:5|seen:2|last:P2|date:2026-12-03|type:fact] Next.js 16.5 App Router under `src/app`, React 19.3, TS strict, Tailwind 4, `cacheComponents: true`, alias `@/*` → `./src/*`.
 - [imp:5|seen:2|last:P2|date:2026-12-03|type:decision] Package manager is pnpm 11 (`pnpm-lock.yaml`). Never `npm install`/`npx`; use `pnpm add` / `pnpm dlx`. Why: the owner switched; npm would recreate `package-lock.json`.
-- [imp:4|seen:1|last:P1|date:2026-12-03|type:decision] DB: Neon Postgres + Drizzle (`drizzle-orm/neon-http`, `casing: "snake_case"`), migrations in `drizzle/` (use migrate, not push). Why: typed, serverless-friendly.
+- [imp:4|seen:2|last:P2|date:2026-12-03|type:decision] DB: Neon Postgres + Drizzle via node-postgres (`pg` Pool + `drizzle-orm/node-postgres`, `casing: "snake_case"`), migrations in `drizzle/` (use migrate, not push). Why: `db.transaction` is needed and neon-http lacks it (switched in P2; replaced the neon-http choice).
 - [imp:4|seen:1|last:P1|date:2026-12-03|type:fact] Content tables: profile (singleton id=1), experience, education, project, skill, certification, achievement, guide_script (one row per station). Every image field has `...Url` + `...Key` (UploadThing).
 - [imp:4|seen:1|last:P1|date:2026-12-03|type:fact] Stations enum: about, experience, education, projects, skills, contact.
 - [imp:4|seen:1|last:P2|date:2026-12-03|type:decision] Auth: Auth.js v5 (`next-auth@beta`) + Drizzle adapter, GitHub/Google OAuth, only `ADMIN_EMAIL` allowed, database sessions. Why: one owner; revocation by deleting session rows.
-- [imp:5|seen:1|last:P2|date:2026-12-03|type:contract] Every server action and UploadThing route must call `requireAdmin()` (planned for `src/server/auth/guards.ts`). Layout guards alone are not enough.
+- [imp:5|seen:2|last:P2|date:2026-12-03|type:contract] Every server action and UploadThing route must call `requireAdmin()` (in `src/server/auth/guards.ts`, throws `UnauthorizedError`; pages use `requireAdminPage`). Layout guards alone are not enough.
 - [imp:4|seen:1|last:P1|date:2026-12-03|type:decision] UI kit: shadcn (style base-nova on `@base-ui/react`), `cn` from the official `cn` package. Don't replace it with clsx/tailwind-merge.
 - [imp:4|seen:1|last:P1|date:2026-12-03|type:decision] Uploads: UploadThing; store `url` + `key`, delete old key on replace.
 - [imp:4|seen:1|last:P1|date:2026-12-03|type:decision] 3D: React Three Fiber + drei; CC0 rigged GLB robot + Mixamo clips; GSAP camera rails; zustand tour state. A "Skip tour" classic 2D view at `/classic` doubles as the SEO/accessibility fallback.

@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import { signOut } from "@/auth";
 import { requireAdminPage } from "@/server/auth/guards";
 import { Button } from "@/components/ui/button";
+import { Toaster } from "@/components/ui/sonner";
+import { AdminMobileNav, AdminSidebar } from "@/components/admin/admin-nav";
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
@@ -14,6 +16,7 @@ export default function ProtectedLayout({ children }: { children: ReactNode }) {
       <Suspense fallback={<div className="h-14 border-b" />}>
         <GuardedShell>{children}</GuardedShell>
       </Suspense>
+      <Toaster />
     </div>
   );
 }
@@ -24,14 +27,17 @@ async function GuardedShell({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <header className="flex h-14 items-center justify-between border-b px-6">
-        <span className="font-semibold">Portfolio admin</span>
+      <header className="flex h-14 items-center justify-between border-b px-4 md:px-6">
+        <div className="flex items-center gap-3">
+          <AdminMobileNav />
+          <span className="font-semibold">Portfolio admin</span>
+        </div>
         <div className="flex items-center gap-3 text-sm">
           {image ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={image} alt="" className="size-7 rounded-full" />
           ) : null}
-          <span>{email ?? name}</span>
+          <span className="hidden sm:inline">{email ?? name}</span>
           <form
             action={async () => {
               "use server";
@@ -44,7 +50,10 @@ async function GuardedShell({ children }: { children: ReactNode }) {
           </form>
         </div>
       </header>
-      {children}
+      <div className="flex">
+        <AdminSidebar />
+        <main className="min-w-0 flex-1 p-4 md:p-6">{children}</main>
+      </div>
     </>
   );
 }

@@ -5,7 +5,8 @@ Cap: 100 lines. Format: [README.md](README.md) §2.
 ## Next.js 16.5
 - [imp:5|seen:2|last:P2|date:2026-12-03|type:gotcha] Read local docs before writing Next code: `node_modules/next/dist/docs/app/...`. pnpm symlinks `node_modules/next`; if a path fails, Glob `**/next/dist/docs/**/<name>.md`.
 - [imp:5|seen:1|last:P2|date:2026-12-03|type:gotcha] With `cacheComponents: true`, reading cookies or the session is dynamic and must render inside `<Suspense>`, or the build fails. Guide: `app/guides/authentication-with-cache-components.md`.
-- [imp:4|seen:1|last:P2|date:2026-12-03|type:gotcha] `revalidateTag(tag, profile)` needs a 2nd arg (`"max"` recommended); the 1-arg form is deprecated. In Server Actions, use `updateTag` for read-your-own-writes.
+- [imp:4|seen:2|last:P3|date:2026-12-03|type:gotcha] `revalidateTag(tag, profile)` needs a 2nd arg (`"max"` recommended); the 1-arg form is deprecated. `updateTag` (next/cache) works only in Server Actions, gives read-your-own-writes and re-renders the current route; `refresh()` reruns dynamic work without invalidating tags.
+- [imp:4|seen:1|last:P3|date:2026-12-03|type:gotcha] zod v4 forbids `.omit/.pick/.partial` on refined object schemas. Keep a base object, then build full and form schemas by refining the base.
 - [imp:4|seen:1|last:P2|date:2026-12-03|type:gotcha] `proxy.ts` replaces `middleware.ts` in Next 16. Use it only for optimistic checks, never as the auth boundary.
 - [imp:4|seen:1|last:P2|date:2026-12-03|type:gotcha] `params` and `searchParams` are Promises; `await` them.
 
