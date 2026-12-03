@@ -32,9 +32,9 @@ const LABELS: Record<StationId, string> = {
   contact: "Contact",
 };
 
-const CAMERA_DISTANCE = 6.2;
-const CAMERA_HEIGHT = 2.6;
-const SIDE_SHIFT = 2.4;
+const CAMERA_DISTANCE = 8.6;
+const CAMERA_HEIGHT = 3.0;
+const SIDE_SHIFT = 2.8;
 
 function buildStation(id: StationId, index: number): StationDef {
   const count = STATION_ORDER.length;

@@ -9,7 +9,6 @@ import type { StationId } from "@/store/tour-logic";
 
 type Proxy = { px: number; py: number; pz: number; tx: number; ty: number; tz: number };
 
-const DURATION = 1.4;
 
 /**
  * Animates a proxy pose with GSAP and applies it to the camera in `useFrame`
@@ -50,7 +49,8 @@ export function CameraRig() {
       useTourStore.getState().setTransitioning(true);
       tween.current = gsap.to(p, {
         ...target,
-        duration: DURATION,
+        // Matches the robot's walk (the store sets 1.4s for non-walk moves).
+        duration: useTourStore.getState().transitionDuration,
         ease: "power2.inOut",
         overwrite: true,
         onComplete: () => useTourStore.getState().setTransitioning(false),

@@ -2,6 +2,7 @@
 
 import { Component, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import dynamic from "next/dynamic";
+import { SpeechBubble } from "@/components/tour/speech-bubble";
 import { TourHud } from "@/components/tour/tour-hud";
 import { useTourStore } from "@/store/tour-store";
 import { LoadingScreen } from "./loading-screen";
@@ -61,6 +62,7 @@ export function TourExperience({ data }: { data: TourData }) {
     const store = useTourStore.getState();
     store.reset();
     store.setAvailable(data.available);
+    store.setGuideScript(data.guide);
     const landing = document.getElementById(LANDING_ID);
     const root = document.documentElement;
     const prevOverflow = root.style.overflow;
@@ -78,7 +80,7 @@ export function TourExperience({ data }: { data: TourData }) {
       // The store is a module singleton: reset so a return visit goes through loading again.
       useTourStore.getState().reset();
     };
-  }, [active, data.available]);
+  }, [active, data.available, data.guide]);
 
   if (!active) return null;
 
@@ -96,6 +98,8 @@ export function TourExperience({ data }: { data: TourData }) {
       <LoadingScreen name={data.fullName} />
       {/* After the overlay in DOM order and with a higher z-index: "Skip tour" is never covered. */}
       <TourHud name={data.fullName} />
+      {/* After the HUD in DOM order: Tab reaches it after the HUD controls. Positioned from the canvas. */}
+      <SpeechBubble />
     </div>
   );
 }

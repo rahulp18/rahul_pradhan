@@ -35,7 +35,11 @@ export function TourHud({ name }: { name: string }) {
       if (s.status === "loading") return;
       if (e.key === "ArrowRight") s.next();
       else if (e.key === "ArrowLeft") s.prev();
-      else if (e.key === "Escape") s.goToOverview();
+      else if (e.key === "Escape") {
+        // First Esc ends the speech and stays at the station; the next goes to the overview.
+        if (s.guide.mode === "talking") s.dispatchGuide({ type: "SKIP" });
+        else s.goToOverview();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

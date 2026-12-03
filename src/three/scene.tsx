@@ -9,6 +9,8 @@ import { CameraRig } from "./camera-rig";
 import { Ground } from "./environment/ground";
 import { Lights } from "./environment/lights";
 import { NightStars, SkyDome } from "./environment/sky";
+import { RobotDebug } from "./robot/robot-debug";
+import { RobotGuide } from "./robot/robot-guide";
 import { Stations } from "./stations/stations";
 import { createLiveTheme, LiveThemeContext, stepLiveTheme, type LiveTheme } from "./use-scene-theme";
 
@@ -31,7 +33,13 @@ function ReadySignal() {
 
 /** Dev-only `?debug` FPS panel, read client-side (the canvas never renders on the server) so `/` stays static. */
 function DebugStats() {
-  return new URLSearchParams(window.location.search).has("debug") ? <Stats /> : null;
+  if (!new URLSearchParams(window.location.search).has("debug")) return null;
+  return (
+    <>
+      <Stats />
+      <RobotDebug />
+    </>
+  );
 }
 
 export function Scene() {
@@ -46,6 +54,7 @@ export function Scene() {
         <Ground />
         <Stations />
       </Suspense>
+      <RobotGuide />
       <CameraRig />
       <ReadySignal />
       {process.env.NODE_ENV === "development" ? <DebugStats /> : null}
