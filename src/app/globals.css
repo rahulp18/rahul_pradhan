@@ -249,3 +249,50 @@
     }
   }
 }
+
+/* Classic portfolio: smooth anchors, CSS-only scroll reveal, print. */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: reveal-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
+}
+@keyframes reveal-in {
+  from {
+    opacity: 0;
+    transform: translateY(1.25rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media print {
+  :root,
+  :root.dark {
+    color-scheme: light;
+    --background: #fff;
+    --foreground: #000;
+    --card: #fff;
+    --muted-foreground: #333;
+  }
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  .reveal {
+    animation: none !important;
+  }
+  a[href^="http"]:not([href*="ufs.sh"])::after {
+    content: " (" attr(href) ")";
+    font-size: 0.8em;
+    word-break: break-all;
+  }
+}

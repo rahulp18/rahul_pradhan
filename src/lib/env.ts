@@ -14,6 +14,10 @@ const schema = z
     AUTH_SECRET: z.string().min(32),
     UPLOADTHING_TOKEN: z.string().min(1),
     ADMIN_EMAIL: z.email().transform((v) => v.trim().toLowerCase()),
+    SITE_URL: z
+      .url()
+      .transform((v) => v.replace(/\/+$/, ""))
+      .optional(),
     AUTH_GITHUB_ID: optional,
     AUTH_GITHUB_SECRET: optional,
     AUTH_GOOGLE_ID: optional,
@@ -51,6 +55,7 @@ const parsed = schema.safeParse({
   AUTH_SECRET: process.env.AUTH_SECRET,
   UPLOADTHING_TOKEN: process.env.UPLOADTHING_TOKEN,
   ADMIN_EMAIL: process.env.ADMIN_EMAIL,
+  SITE_URL: process.env.SITE_URL || undefined,
   AUTH_GITHUB_ID: process.env.AUTH_GITHUB_ID || undefined,
   AUTH_GITHUB_SECRET: process.env.AUTH_GITHUB_SECRET || undefined,
   AUTH_GOOGLE_ID: process.env.AUTH_GOOGLE_ID || undefined,

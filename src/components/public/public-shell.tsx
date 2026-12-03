@@ -1,0 +1,51 @@
+import type { ReactNode } from "react";
+import type { PublicPortfolio } from "@/db/public-types";
+import { serializeJsonLd } from "@/lib/json-ld";
+import type { NavItem } from "./mobile-nav";
+import { SiteFooter } from "./site-footer";
+import { SiteHeader } from "./site-header";
+
+/** In-page nav entries for the sections that will actually render. `base` is "" on /classic. */
+export function buildNavItems(p: PublicPortfolio, base = ""): NavItem[] {
+  const items: NavItem[] = [];
+  if (p.profile) items.push({ href: `${base}#about`, label: "About" });
+  if (p.experiences.length) items.push({ href: `${base}#experience`, label: "Experience" });
+  if (p.education.length) items.push({ href: `${base}#education`, label: "Education" });
+  if (p.projects.length) items.push({ href: `${base}#projects`, label: "Projects" });
+  if (p.skillsByCategory.some((g) => g.skills.length)) items.push({ href: `${base}#skills`, label: "Skills" });
+  if (p.profile) items.push({ href: `${base}#contact`, label: "Contact" });
+  return items;
+}
+
+/** Skip link + header + main landmark + footer shared by /classic and project pages. */
+export function PublicShell({
+  portfolio,
+  navBase = "",
+  children,
+}: {
+  portfolio: PublicPortfolio;
+  navBase?: string;
+  children: ReactNode;
+}) {
+  const name = portfolio.profile?.fullName ?? "Portfolio";
+  return (
+    <div id="top" className="flex min-h-screen flex-col bg-phase-bg">
+      <a
+        href="#main"
+        className="sr-only z-50 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:outline-none focus:ring-3 focus:ring-ring/50"
+      >
+        Skip to content
+      </a>
+      <SiteHeader name={name} items={buildNavItems(portfolio, navBase)} navBase={navBase} />
+      <main id="main" className="flex-1">
+        {children}
+      </main>
+      <SiteFooter name={name} generatedAt={portfolio.generatedAt} />
+    </div>
+  );
+}
+
+export function JsonLd({ data }: { data: unknown }) {
+  if (!data) return null;
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(data) }} />;
+}

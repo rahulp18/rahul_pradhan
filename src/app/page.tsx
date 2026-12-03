@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { MapPinIcon } from "lucide-react";
 import { getPublicPortfolio } from "@/db/queries";
 import { SocialLinks } from "@/components/public/social-links";
@@ -85,6 +86,12 @@ export default async function Home() {
             <p className="mt-4 text-sm text-muted-foreground">
               An interactive portfolio tour is coming soon.
             </p>
+            <Link
+              href="/classic"
+              className="-mt-2 inline-flex min-h-11 items-center rounded-full text-sm font-medium text-phase-accent underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              View classic portfolio →
+            </Link>
           </>
         ) : (
           <div className="flex flex-col items-center gap-2">
