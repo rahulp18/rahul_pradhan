@@ -1,6 +1,6 @@
 # Episode P4: Image & File Uploads, UploadThing (2026-12-03)
 
-**Status:** Built and about to be committed as "feat: phase 4 uploads with uploadthing". Phase 3 was committed as `6ecef3e`. Browser/dashboard checks are PENDING the owner.
+**Status:** Built and about to be committed as "feat: phase 4 uploads with uploadthing". Phase 3 was committed as `6ecef3e`. Committed as `d845729`. Browser/dashboard checks were all confirmed passed by the owner before P5 started.
 
 **Built** (spec: `prompt/phase-4.md`)
 - UploadThing routes under `src/app/api/uploadthing/` and `src/server/uploadthing/`, upload components in `src/components/admin/uploads/`, a storage admin page with a delete-orphans action, shared limits in `src/lib/upload-limits.ts`.
@@ -12,7 +12,7 @@
 
 **Verification**
 - typecheck, lint, build pass; `db:generate` reports no changes; no token in the client bundle; signed-out upload is rejected (HTTP 500 with "Unauthorized", not 401).
-- phase-verifier: items 1-3 pass; items 4-11 (browser/dashboard) PENDING owner checks.
+- phase-verifier: items 1-3 pass; items 4-11 (browser/dashboard) later confirmed passing by the owner.
 - code-reviewer found 2 important issues (SVG with next/image; uploads bumping `updatedAt` and remounting forms), both fixed, plus nits partly fixed.
 
 **Owner feedback: standing requirement**
@@ -23,5 +23,4 @@
 - `pnpm add` may insert a `msgpackr-extract` placeholder into `pnpm-workspace.yaml`; revert it (owner rule: don't edit that file).
 
 **Left over / next**
-- Owner runs the pending browser checks; confirm `onUploadComplete` fires in local dev on the first upload.
-- Phase 5 next (`prompt/phase-5.md`).
+- Resolved: owner browser checks passed. Phase 5 followed (`prompt/phase-5.md`).

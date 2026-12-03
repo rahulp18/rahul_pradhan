@@ -4,6 +4,7 @@ import { CheckCircle2Icon, CircleIcon } from "lucide-react";
 import { PageHeader } from "@/components/admin/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { RefreshCacheButton } from "@/components/admin/refresh-cache-button";
 import { getAdminDashboard } from "@/server/admin/queries";
 
 export default function AdminHomePage() {
@@ -59,6 +60,19 @@ async function Dashboard() {
           </Link>
         ))}
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Public site cache</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
+          <p className="max-w-prose">
+            Edits made here refresh the public site automatically. Use this after
+            changing data outside the app (db:seed or db:studio).
+          </p>
+          <RefreshCacheButton />
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

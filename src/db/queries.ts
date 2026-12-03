@@ -1,4 +1,5 @@
 import "server-only";
+import { cacheLife, cacheTag } from "next/cache";
 import { asc, eq } from "drizzle-orm";
 import { db } from "./index";
 import {
@@ -10,147 +11,73 @@ import {
   profile,
   project,
   skill,
-  skillCategoryEnum,
-  type Achievement,
-  type Certification,
-  type Education,
-  type Experience,
-  type GuideScript,
-  type Profile,
-  type Project,
-  type Skill,
-  type SkillCategory,
 } from "./schema";
+import {
+  groupSkills,
+  toPublicAchievement,
+  toPublicCertification,
+  toPublicEducation,
+  toPublicExperience,
+  toPublicGuideScript,
+  toPublicProfile,
+  toPublicProject,
+  toPublicSkill,
+} from "./dto";
+import type { PublicPortfolio, PublicProject } from "./public-types";
 
-export async function getProfile(): Promise<Profile | null> {
-  const [row] = await db.select().from(profile).limit(1);
-  return row ?? null;
-}
+// Public cached read layer. Every scope sets cacheLife + cacheTag explicitly.
+// "max" is right: content only changes on admin edits, and each edit expires
+// the "portfolio" tag (see src/server/cache.ts). Never read request data here.
 
-export function getExperiences(): Promise<Experience[]> {
-  return db
-    .select()
-    .from(experience)
-    .orderBy(asc(experience.sortOrder), asc(experience.createdAt));
-}
+export async function getPublicPortfolio(): Promise<PublicPortfolio> {
+  "use cache";
+  cacheLife("max");
+  cacheTag("portfolio");
 
-export function getEducation(): Promise<Education[]> {
-  return db
-    .select()
-    .from(education)
-    .orderBy(asc(education.sortOrder), asc(education.createdAt));
-}
-
-export function getProjects(): Promise<Project[]> {
-  return db
-    .select()
-    .from(project)
-    .orderBy(asc(project.sortOrder), asc(project.createdAt));
-}
-
-export function getFeaturedProjects(): Promise<Project[]> {
-  return db
-    .select()
-    .from(project)
-    .where(eq(project.featured, true))
-    .orderBy(asc(project.sortOrder), asc(project.createdAt));
-}
-
-export async function getProjectBySlug(slug: string): Promise<Project | null> {
-  const [row] = await db
-    .select()
-    .from(project)
-    .where(eq(project.slug, slug))
-    .limit(1);
-  return row ?? null;
-}
-
-export function getSkills(): Promise<Skill[]> {
-  return db
-    .select()
-    .from(skill)
-    .orderBy(asc(skill.sortOrder), asc(skill.createdAt));
-}
-
-export async function getSkillsGroupedByCategory(): Promise<
-  Record<SkillCategory, Skill[]>
-> {
-  const rows = await getSkills();
-  const grouped = Object.fromEntries(
-    skillCategoryEnum.enumValues.map((c) => [c, [] as Skill[]]),
-  ) as Record<SkillCategory, Skill[]>;
-  for (const row of rows) grouped[row.category].push(row);
-  return grouped;
-}
-
-export function getCertifications(): Promise<Certification[]> {
-  return db
-    .select()
-    .from(certification)
-    .orderBy(asc(certification.sortOrder), asc(certification.createdAt));
-}
-
-export function getAchievements(): Promise<Achievement[]> {
-  return db
-    .select()
-    .from(achievement)
-    .orderBy(asc(achievement.sortOrder), asc(achievement.createdAt));
-}
-
-export function getGuideScripts(): Promise<GuideScript[]> {
-  return db
-    .select()
-    .from(guideScript)
-    .orderBy(asc(guideScript.sortOrder), asc(guideScript.createdAt));
-}
-
-export type Portfolio = {
-  profile: Profile | null;
-  experiences: Experience[];
-  education: Education[];
-  projects: Project[];
-  featuredProjects: Project[];
-  skills: Skill[];
-  skillsByCategory: Record<SkillCategory, Skill[]>;
-  certifications: Certification[];
-  achievements: Achievement[];
-  guideScripts: GuideScript[];
-};
-
-export async function getPortfolio(): Promise<Portfolio> {
-  const [
-    profileRow,
-    experiences,
-    educationRows,
-    projects,
-    featuredProjects,
-    skills,
-    skillsByCategory,
-    certifications,
-    achievements,
-    guideScripts,
-  ] = await Promise.all([
-    getProfile(),
-    getExperiences(),
-    getEducation(),
-    getProjects(),
-    getFeaturedProjects(),
-    getSkills(),
-    getSkillsGroupedByCategory(),
-    getCertifications(),
-    getAchievements(),
-    getGuideScripts(),
+  const [p, ex, ed, pr, sk, ce, ac, gu] = await Promise.all([
+    db.select().from(profile).limit(1),
+    db.select().from(experience).orderBy(asc(experience.sortOrder), asc(experience.createdAt)),
+    db.select().from(education).orderBy(asc(education.sortOrder), asc(education.createdAt)),
+    db.select().from(project).orderBy(asc(project.sortOrder), asc(project.createdAt)),
+    db.select().from(skill).orderBy(asc(skill.sortOrder), asc(skill.createdAt)),
+    db.select().from(certification).orderBy(asc(certification.sortOrder), asc(certification.createdAt)),
+    db.select().from(achievement).orderBy(asc(achievement.sortOrder), asc(achievement.createdAt)),
+    db.select().from(guideScript).orderBy(asc(guideScript.sortOrder), asc(guideScript.createdAt)),
   ]);
+
+  const projects = pr.map(toPublicProject);
   return {
-    profile: profileRow,
-    experiences,
-    education: educationRows,
+    profile: p[0] ? toPublicProfile(p[0]) : null,
+    experiences: ex.map(toPublicExperience),
+    education: ed.map(toPublicEducation),
     projects,
-    featuredProjects,
-    skills,
-    skillsByCategory,
-    certifications,
-    achievements,
-    guideScripts,
+    featuredProjects: projects.filter((x) => x.featured),
+    skillsByCategory: groupSkills(sk.map(toPublicSkill)),
+    certifications: ce.map(toPublicCertification),
+    achievements: ac.map(toPublicAchievement),
+    guide: gu.map(toPublicGuideScript),
+    generatedAt: new Date().toISOString(),
   };
+}
+
+/** Returns null for "not found": errors lose their class across the cache boundary. */
+export async function getPublicProjectBySlug(slug: string): Promise<PublicProject | null> {
+  "use cache";
+  cacheLife("max");
+  cacheTag("portfolio");
+
+  const [row] = await db.select().from(project).where(eq(project.slug, slug)).limit(1);
+  return row ? toPublicProject(row) : null;
+}
+
+export async function getPublicProjectSlugs(): Promise<string[]> {
+  "use cache";
+  cacheLife("max");
+  cacheTag("portfolio");
+
+  const rows = await db
+    .select({ slug: project.slug })
+    .from(project)
+    .orderBy(asc(project.sortOrder), asc(project.createdAt));
+  return rows.map((r) => r.slug);
 }

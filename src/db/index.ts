@@ -12,5 +12,11 @@ const client =
 
 if (process.env.NODE_ENV !== "production") globalForDb.pgPool = client;
 
-export const db = drizzle({ client, schema, casing: "snake_case" });
+// Opt-in (DB_LOG=1): logs SQL text only, never params (they can hold personal data).
+const logger =
+  process.env.DB_LOG === "1"
+    ? { logQuery: (query: string) => console.log("[sql]", query) }
+    : false;
+
+export const db = drizzle({ client, schema, casing: "snake_case", logger });
 export type DB = typeof db;

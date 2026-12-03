@@ -1,4 +1,13 @@
 import "server-only";
+
+/**
+ * Invalidation contract:
+ * - Public reads (src/db/queries.ts) are tagged "portfolio".
+ * - Server Actions call invalidatePortfolio() (adminAction does this).
+ * - Route handlers and UploadThing callbacks call invalidatePortfolioFromRoute().
+ * - Nothing else may write content. Out-of-band edits (db:seed, db:studio)
+ *   need the admin "Refresh public site cache" button (refreshPublicCache).
+ */
 import { revalidateTag, updateTag } from "next/cache";
 
 /**
