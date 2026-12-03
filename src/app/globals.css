@@ -10,6 +10,10 @@
   --font-sans: var(--font-sans);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
+  --color-phase-bg: var(--phase-bg);
+  --color-phase-accent: var(--phase-accent);
+  --color-phase-accent-foreground: var(--phase-accent-foreground);
+  --color-phase-accent-soft: var(--phase-accent-soft);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -117,6 +121,110 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+
+/*
+ * Time-of-day theme (set on <html> by the no-flash script / theme store):
+ *   data-phase = dawn | morning | afternoon | evening | night, plus `.dark`.
+ * Phase tokens are for highlights only (links, badges, glows). --primary and
+ * --ring are intentionally untouched so the admin stays readable.
+ */
+:root {
+  --phase-bg: var(--background);
+  --phase-accent: var(--primary);
+  --phase-accent-foreground: var(--primary-foreground);
+  --phase-accent-soft: var(--muted);
+  --phase-glow: oklch(0.8 0 0 / 0.25);
+}
+
+:root[data-phase="dawn"] {
+  --phase-bg: oklch(0.985 0.008 15);
+  --phase-accent: oklch(0.5 0.17 15);
+  --phase-accent-foreground: oklch(0.99 0.01 15);
+  --phase-accent-soft: oklch(0.955 0.03 15);
+  --phase-glow: oklch(0.8 0.15 15 / 0.35);
+}
+
+:root[data-phase="morning"] {
+  --phase-bg: oklch(0.985 0.008 235);
+  --phase-accent: oklch(0.48 0.13 240);
+  --phase-accent-foreground: oklch(0.99 0.01 240);
+  --phase-accent-soft: oklch(0.955 0.03 235);
+  --phase-glow: oklch(0.8 0.15 235 / 0.35);
+}
+
+:root[data-phase="afternoon"] {
+  --phase-bg: oklch(0.985 0.008 190);
+  --phase-accent: oklch(0.46 0.1 195);
+  --phase-accent-foreground: oklch(0.99 0.01 195);
+  --phase-accent-soft: oklch(0.955 0.03 190);
+  --phase-glow: oklch(0.8 0.15 190 / 0.35);
+}
+
+:root[data-phase="evening"] {
+  --phase-bg: oklch(0.985 0.008 45);
+  --phase-accent: oklch(0.5 0.15 45);
+  --phase-accent-foreground: oklch(0.99 0.01 45);
+  --phase-accent-soft: oklch(0.955 0.03 45);
+  --phase-glow: oklch(0.8 0.15 45 / 0.35);
+}
+
+:root[data-phase="night"] {
+  --phase-bg: oklch(0.985 0.008 275);
+  --phase-accent: oklch(0.48 0.16 275);
+  --phase-accent-foreground: oklch(0.99 0.01 275);
+  --phase-accent-soft: oklch(0.955 0.03 275);
+  --phase-glow: oklch(0.8 0.15 275 / 0.35);
+}
+
+:root[data-phase="dawn"].dark {
+  --phase-bg: oklch(0.16 0.014 15);
+  --phase-accent: oklch(0.78 0.13 15);
+  --phase-accent-foreground: oklch(0.18 0.03 15);
+  --phase-accent-soft: oklch(0.26 0.05 15);
+  --phase-glow: oklch(0.65 0.18 15 / 0.3);
+}
+
+:root[data-phase="morning"].dark {
+  --phase-bg: oklch(0.16 0.014 235);
+  --phase-accent: oklch(0.78 0.11 235);
+  --phase-accent-foreground: oklch(0.18 0.03 235);
+  --phase-accent-soft: oklch(0.26 0.05 235);
+  --phase-glow: oklch(0.65 0.18 235 / 0.3);
+}
+
+:root[data-phase="afternoon"].dark {
+  --phase-bg: oklch(0.16 0.014 190);
+  --phase-accent: oklch(0.8 0.11 190);
+  --phase-accent-foreground: oklch(0.18 0.03 190);
+  --phase-accent-soft: oklch(0.26 0.05 190);
+  --phase-glow: oklch(0.65 0.18 190 / 0.3);
+}
+
+:root[data-phase="evening"].dark {
+  --phase-bg: oklch(0.16 0.014 45);
+  --phase-accent: oklch(0.8 0.14 55);
+  --phase-accent-foreground: oklch(0.18 0.03 45);
+  --phase-accent-soft: oklch(0.26 0.05 45);
+  --phase-glow: oklch(0.65 0.18 45 / 0.3);
+}
+
+:root[data-phase="night"].dark {
+  --phase-bg: oklch(0.16 0.014 275);
+  --phase-accent: oklch(0.78 0.13 275);
+  --phase-accent-foreground: oklch(0.18 0.03 275);
+  --phase-accent-soft: oklch(0.26 0.05 275);
+  --phase-glow: oklch(0.65 0.18 275 / 0.3);
+}
+
+/* Admin ignores the phase accent: it follows light/dark only. */
+[data-scope="admin"] {
+  --phase-bg: var(--background);
+  --phase-accent: var(--primary);
+  --phase-accent-foreground: var(--primary-foreground);
+  --phase-accent-soft: var(--muted);
+  --phase-glow: transparent;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -126,5 +234,18 @@
   }
   html {
     @apply font-sans;
+  }
+}
+
+/* Smooth palette changes; `theme-ready` is added after first paint so the initial load never animates. */
+@layer base {
+  @media (prefers-reduced-motion: no-preference) {
+    html.theme-ready,
+    html.theme-ready :where(body, main, header, footer, section, aside, nav, article, div, [data-slot]) {
+      transition:
+        background-color 0.6s ease,
+        color 0.6s ease,
+        border-color 0.6s ease;
+    }
   }
 }

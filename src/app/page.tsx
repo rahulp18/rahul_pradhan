@@ -2,6 +2,8 @@ import Image from "next/image";
 import { MapPinIcon } from "lucide-react";
 import { getPublicPortfolio } from "@/db/queries";
 import { SocialLinks } from "@/components/public/social-links";
+import { Greeting } from "@/components/theme/greeting";
+import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { UpdatedAt } from "@/components/public/updated-at";
 
 function initials(name: string): string {
@@ -17,14 +19,24 @@ export default async function Home() {
   const { profile, generatedAt } = await getPublicPortfolio();
 
   return (
-    <div className="relative flex min-h-screen flex-col overflow-hidden bg-background">
+    <div className="relative flex min-h-screen flex-col overflow-hidden bg-phase-bg">
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-96 bg-gradient-to-b from-muted/60 to-transparent"
+        className="pointer-events-none absolute inset-x-0 top-0 h-96 bg-gradient-to-b from-phase-accent-soft to-transparent"
       />
+      <div className="fixed right-4 top-4 z-20 sm:right-6 sm:top-6">
+        <ThemeSwitcher />
+      </div>
       <main className="relative z-10 mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center gap-6 px-6 py-16 text-center">
         {profile ? (
           <>
+            <Greeting />
+
+            <div className="relative">
+              <div
+                aria-hidden
+                className="absolute -inset-10 rounded-full bg-[radial-gradient(closest-side,var(--phase-glow),transparent)]"
+              />
             <div className="relative size-32 overflow-hidden rounded-full border-4 border-background bg-muted shadow-lg ring-1 ring-border">
               {profile.avatarUrl ? (
                 <Image
@@ -41,6 +53,7 @@ export default async function Home() {
                 </span>
               )}
             </div>
+            </div>
 
             <div className="flex flex-col items-center gap-3">
               <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">
@@ -55,8 +68,8 @@ export default async function Home() {
                   </span>
                 ) : null}
                 {profile.availableForWork ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
-                    <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden />
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-phase-accent/30 bg-phase-accent-soft px-3 py-1 text-xs font-medium text-phase-accent">
+                    <span className="size-1.5 rounded-full bg-phase-accent" aria-hidden />
                     Available for work
                   </span>
                 ) : null}

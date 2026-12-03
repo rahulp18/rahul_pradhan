@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function ProtectedLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen" data-scope="admin">
       <Suspense fallback={<div className="h-14 border-b" />}>
         <GuardedShell>{children}</GuardedShell>
       </Suspense>
