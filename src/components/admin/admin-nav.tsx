@@ -24,6 +24,7 @@ const LINKS = [
   { href: "/admin/certifications", label: "Certifications" },
   { href: "/admin/achievements", label: "Achievements" },
   { href: "/admin/guide", label: "Guide script" },
+  { href: "/admin/storage", label: "Storage" },
 ] as const;
 
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
@@ -42,9 +43,9 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
             onClick={onNavigate}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "rounded-md px-3 py-2 text-sm outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
+              "rounded-lg px-3 py-2 text-sm outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
               active
-                ? "bg-muted font-medium text-foreground"
+                ? "bg-primary/10 font-medium text-primary"
                 : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
             )}
           >
@@ -58,7 +59,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
 
 export function AdminSidebar() {
   return (
-    <aside className="hidden w-56 shrink-0 border-r p-4 md:block">
+    <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-60 shrink-0 overflow-y-auto border-r p-4 md:block">
       <NavLinks />
     </aside>
   );

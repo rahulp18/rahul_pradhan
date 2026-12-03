@@ -29,7 +29,7 @@ export function CertificationForm({
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate className="flex max-w-2xl flex-col gap-5">
+      <form onSubmit={onSubmit} noValidate className="flex max-w-3xl flex-col gap-6 rounded-2xl border bg-card p-5 shadow-sm sm:p-7">
         <TextField name="name" label="Name" />
         <TextField name="issuer" label="Issuer" />
         <div className="grid gap-4 sm:grid-cols-2">

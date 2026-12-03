@@ -1,3 +1,4 @@
+import { LogoUpload } from "@/components/admin/uploads/entity-uploads";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -42,8 +43,8 @@ async function Editor({ params }: { params: Promise<{ id: string }> }) {
         key={row.updatedAt.toISOString()}
         id={id}
         defaultValues={experienceDefaults(row)}
-        logoUrl={row.logoUrl}
       />
+      <LogoUpload entity="experience" id={id} url={row.logoUrl} />
     </>
   );
 }

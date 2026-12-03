@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { skill } from "@/db/schema";
 import {
@@ -16,6 +16,7 @@ import {
   nextSortOrder,
   reorderInTransaction,
 } from "./_lib";
+import { deleteUploadedFiles } from "@/server/uploadthing/utapi";
 
 const idSchema = z.uuid();
 
@@ -50,8 +51,23 @@ const remove = adminAction(idSchema, async (id) => {
   const rows = await db
     .delete(skill)
     .where(eq(skill.id, id))
-    .returning({ id: skill.id });
+    .returning({ id: skill.id, key: skill.iconKey });
   if (rows.length === 0) throw new ActionError("Not found.");
+  await deleteUploadedFiles(rows.map((r) => r.key));
+});
+
+const removeFile = adminAction(idSchema, async (id) => {
+  const oldKey = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .select({ key: skill.iconKey })
+      .from(skill)
+      .where(eq(skill.id, id))
+      .for("update");
+    if (!row) throw new ActionError("Not found.");
+    await tx.update(skill).set({ iconUrl: null, iconKey: null, updatedAt: sql`${skill.updatedAt}` }).where(eq(skill.id, id));
+    return row.key;
+  });
+  await deleteUploadedFiles([oldKey]);
 });
 
 const reorder = adminAction(reorderSchema, async ({ ids }) => {
@@ -75,4 +91,7 @@ export async function deleteSkill(id: string) {
 }
 export async function reorderSkill(input: { ids: string[] }) {
   return reorder(input);
+}
+export async function removeSkillIcon(id: string) {
+  return removeFile(id);
 }

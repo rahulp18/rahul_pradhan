@@ -6,6 +6,11 @@ const nextConfig: NextConfig = {
     agentFeedback: true,
   },
   cacheComponents: true,
+  images: {
+    remotePatterns: [
+      { protocol: "https", hostname: "*.ufs.sh", pathname: "/f/**" },
+    ],
+  },
   partialPrefetching: true,
   turbopack: {
     rules: {

@@ -6,16 +6,13 @@ import { createEducation, updateEducation } from "@/server/actions/education";
 import { useAdminForm } from "../use-admin-form";
 import { DateField, MarkdownField, TextField } from "../fields";
 import { FormActions } from "../form-actions";
-import { ImagePlaceholder } from "../image-placeholder";
 
 export function EducationForm({
   id,
   defaultValues,
-  logoUrl,
 }: {
   id?: string;
   defaultValues: EducationFormInput;
-  logoUrl?: string | null;
 }) {
   const { form, onSubmit, pending } = useAdminForm({
     schema: educationFormSchema,
@@ -26,7 +23,7 @@ export function EducationForm({
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate className="flex max-w-2xl flex-col gap-5">
+      <form onSubmit={onSubmit} noValidate className="flex max-w-3xl flex-col gap-6 rounded-2xl border bg-card p-5 shadow-sm sm:p-7">
         <TextField name="institution" label="Institution" />
         <TextField name="degree" label="Degree" />
         <TextField name="fieldOfStudy" label="Field of study" />
@@ -37,7 +34,6 @@ export function EducationForm({
         </div>
         <TextField name="grade" label="Grade" />
         <MarkdownField name="description" label="Description" />
-        <ImagePlaceholder label="Institution logo" url={logoUrl} />
         <FormActions pending={pending} cancelHref="/admin/education" />
       </form>
     </FormProvider>

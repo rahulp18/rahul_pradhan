@@ -27,10 +27,10 @@ async function GuardedShell({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <header className="flex h-14 items-center justify-between border-b px-4 md:px-6">
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b bg-background/80 px-4 backdrop-blur md:px-6">
         <div className="flex items-center gap-3">
           <AdminMobileNav />
-          <span className="font-semibold">Portfolio admin</span>
+          <span className="flex items-center gap-2 font-semibold tracking-tight"><span className="grid size-7 place-items-center rounded-lg bg-primary text-xs font-bold text-primary-foreground" aria-hidden>P</span>Portfolio admin</span>
         </div>
         <div className="flex items-center gap-3 text-sm">
           {image ? (
@@ -52,7 +52,7 @@ async function GuardedShell({ children }: { children: ReactNode }) {
       </header>
       <div className="flex">
         <AdminSidebar />
-        <main className="min-w-0 flex-1 p-4 md:p-6">{children}</main>
+        <main className="min-w-0 flex-1 bg-muted/30 p-4 md:p-8">{children}</main>
       </div>
     </>
   );

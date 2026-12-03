@@ -14,7 +14,6 @@ import {
 } from "../fields";
 import { Button } from "@/components/ui/button";
 import { FormActions } from "../form-actions";
-import { ImagePlaceholder } from "../image-placeholder";
 
 function slugify(title: string): string {
   return title
@@ -30,11 +29,9 @@ function slugify(title: string): string {
 export function ProjectForm({
   id,
   defaultValues,
-  coverUrl,
 }: {
   id?: string;
   defaultValues: ProjectFormInput;
-  coverUrl?: string | null;
 }) {
   const { form, onSubmit, pending } = useAdminForm({
     schema: projectFormSchema,
@@ -47,7 +44,7 @@ export function ProjectForm({
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate className="flex max-w-2xl flex-col gap-5">
+      <form onSubmit={onSubmit} noValidate className="flex max-w-3xl flex-col gap-6 rounded-2xl border bg-card p-5 shadow-sm sm:p-7">
         <TextField name="title" label="Title" />
         <div className="flex flex-col gap-2">
           <TextField
@@ -87,7 +84,6 @@ export function ProjectForm({
           <DateField name="startDate" label="Start date" />
           <DateField name="endDate" label="End date" />
         </div>
-        <ImagePlaceholder label="Cover image" url={coverUrl} />
         <FormActions pending={pending} cancelHref="/admin/projects" />
       </form>
     </FormProvider>

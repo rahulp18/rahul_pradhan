@@ -18,7 +18,6 @@ import {
   TextField,
 } from "../fields";
 import { FormActions } from "../form-actions";
-import { ImagePlaceholder } from "../image-placeholder";
 
 const TYPES = [
   { value: "full_time", label: "Full-time" },
@@ -31,11 +30,9 @@ const TYPES = [
 export function ExperienceForm({
   id,
   defaultValues,
-  logoUrl,
 }: {
   id?: string;
   defaultValues: ExperienceFormInput;
-  logoUrl?: string | null;
 }) {
   const { form, onSubmit, pending } = useAdminForm({
     schema: experienceFormSchema,
@@ -47,7 +44,7 @@ export function ExperienceForm({
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate className="flex max-w-2xl flex-col gap-5">
+      <form onSubmit={onSubmit} noValidate className="flex max-w-3xl flex-col gap-6 rounded-2xl border bg-card p-5 shadow-sm sm:p-7">
         <TextField name="role" label="Role" />
         <TextField name="company" label="Company" />
         <SelectField name="employmentType" label="Employment type" options={TYPES} />
@@ -78,7 +75,6 @@ export function ExperienceForm({
         <MarkdownField name="description" label="Description" />
         <LinesField name="highlights" label="Highlights" addLabel="Add highlight" />
         <TagListField name="techStack" label="Tech stack" />
-        <ImagePlaceholder label="Company logo" url={logoUrl} />
         <FormActions pending={pending} cancelHref="/admin/experience" />
       </form>
     </FormProvider>

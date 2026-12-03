@@ -21,6 +21,8 @@ import {
   type Skill,
 } from "@/db/schema";
 import { requireAdmin } from "@/server/auth/guards";
+import { utapi } from "@/server/uploadthing/utapi";
+import { computeStorage } from "@/server/uploadthing/orphans";
 
 export type CompletenessItem = { label: string; done: boolean };
 export type AdminDashboard = {
@@ -151,4 +153,10 @@ export async function getAchievement(id: string): Promise<Achievement | null> {
 export async function listGuideScripts(): Promise<GuideScript[]> {
   await requireAdmin();
   return db.select().from(guideScript).orderBy(asc(guideScript.sortOrder), asc(guideScript.createdAt));
+}
+
+export async function getStorageOverview() {
+  await requireAdmin();
+  const [usage, storage] = await Promise.all([utapi.getUsageInfo(), computeStorage()]);
+  return { usage, ...storage };
 }

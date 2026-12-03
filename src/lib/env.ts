@@ -12,6 +12,7 @@ const schema = z
         message: "must start with 'postgres'",
       }),
     AUTH_SECRET: z.string().min(32),
+    UPLOADTHING_TOKEN: z.string().min(1),
     ADMIN_EMAIL: z.email().transform((v) => v.trim().toLowerCase()),
     AUTH_GITHUB_ID: optional,
     AUTH_GITHUB_SECRET: optional,
@@ -48,6 +49,7 @@ const schema = z
 const parsed = schema.safeParse({
   DATABASE_URL: process.env.DATABASE_URL,
   AUTH_SECRET: process.env.AUTH_SECRET,
+  UPLOADTHING_TOKEN: process.env.UPLOADTHING_TOKEN,
   ADMIN_EMAIL: process.env.ADMIN_EMAIL,
   AUTH_GITHUB_ID: process.env.AUTH_GITHUB_ID || undefined,
   AUTH_GITHUB_SECRET: process.env.AUTH_GITHUB_SECRET || undefined,

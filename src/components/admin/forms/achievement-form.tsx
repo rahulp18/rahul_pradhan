@@ -29,7 +29,7 @@ export function AchievementForm({
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate className="flex max-w-2xl flex-col gap-5">
+      <form onSubmit={onSubmit} noValidate className="flex max-w-3xl flex-col gap-6 rounded-2xl border bg-card p-5 shadow-sm sm:p-7">
         <TextField name="title" label="Title" />
         <MarkdownField name="description" label="Description" />
         <DateField name="date" label="Date" />

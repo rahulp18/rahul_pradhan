@@ -1,3 +1,4 @@
+import { ProjectUploads } from "@/components/admin/uploads/entity-uploads";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -42,8 +43,8 @@ async function Editor({ params }: { params: Promise<{ id: string }> }) {
         key={row.updatedAt.toISOString()}
         id={id}
         defaultValues={projectDefaults(row)}
-        coverUrl={row.coverUrl}
       />
+      <ProjectUploads id={id} coverUrl={row.coverUrl} gallery={row.gallery} />
     </>
   );
 }

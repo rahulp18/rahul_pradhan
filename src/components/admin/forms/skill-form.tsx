@@ -8,7 +8,6 @@ import { SKILL_CATEGORIES } from "@/lib/admin-options";
 import { useAdminForm } from "../use-admin-form";
 import { SelectField, TextField } from "../fields";
 import { FormActions } from "../form-actions";
-import { ImagePlaceholder } from "../image-placeholder";
 
 const LEVELS = [
   { value: 1, label: "Beginner" },
@@ -60,11 +59,9 @@ function LevelField() {
 export function SkillForm({
   id,
   defaultValues,
-  iconUrl,
 }: {
   id?: string;
   defaultValues: SkillFormInput;
-  iconUrl?: string | null;
 }) {
   const { form, onSubmit, pending } = useAdminForm({
     schema: skillFormSchema,
@@ -75,11 +72,10 @@ export function SkillForm({
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate className="flex max-w-2xl flex-col gap-5">
+      <form onSubmit={onSubmit} noValidate className="flex max-w-3xl flex-col gap-6 rounded-2xl border bg-card p-5 shadow-sm sm:p-7">
         <TextField name="name" label="Name" />
         <SelectField name="category" label="Category" options={SKILL_CATEGORIES} />
         <LevelField />
-        <ImagePlaceholder label="Icon" url={iconUrl} />
         <FormActions pending={pending} cancelHref="/admin/skills" />
       </form>
     </FormProvider>

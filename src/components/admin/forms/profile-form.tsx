@@ -6,16 +6,11 @@ import { saveProfile } from "@/server/actions/profile";
 import { useAdminForm } from "../use-admin-form";
 import { MarkdownField, SwitchField, TextField } from "../fields";
 import { FormActions } from "../form-actions";
-import { ImagePlaceholder } from "../image-placeholder";
 
 export function ProfileForm({
   defaultValues,
-  avatarUrl,
-  resumeUrl,
 }: {
   defaultValues: ProfileFormInput;
-  avatarUrl?: string | null;
-  resumeUrl?: string | null;
 }) {
   const { form, onSubmit, pending } = useAdminForm({
     schema: profileFormSchema,
@@ -25,7 +20,7 @@ export function ProfileForm({
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate className="flex max-w-2xl flex-col gap-5">
+      <form onSubmit={onSubmit} noValidate className="flex max-w-3xl flex-col gap-6 rounded-2xl border bg-card p-5 shadow-sm sm:p-7">
         <TextField name="fullName" label="Full name" />
         <TextField name="headline" label="Headline" />
         <MarkdownField name="bio" label="Bio" />
@@ -40,10 +35,6 @@ export function ProfileForm({
           <TextField name="socials.website" label="Website" type="url" />
         </fieldset>
         <SwitchField name="availableForWork" label="Available for work" />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <ImagePlaceholder label="Avatar" url={avatarUrl} />
-          <ImagePlaceholder label="Resume" url={resumeUrl} />
-        </div>
         <FormActions pending={pending} />
       </form>
     </FormProvider>
