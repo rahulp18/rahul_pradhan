@@ -1,0 +1,28 @@
+{
+  "_comment": "Thresholds for the project memory system. Read by .claude/hooks/*.mjs and by the memory-keeper agent. See .claude/memory/README.md.",
+  "working": {
+    "softLimit": 20,
+    "hardLimit": 30
+  },
+  "semantic": {
+    "maxLines": 150
+  },
+  "procedural": {
+    "maxLines": 100
+  },
+  "episodic": {
+    "maxLinesPerFile": 30,
+    "loadLatest": 1
+  },
+  "promotion": {
+    "minImportance": 4,
+    "minReinforcementsForImp3": 2
+  },
+  "decay": {
+    "unusedPhasesBeforeArchive": 3,
+    "neverDecayImportance": 5
+  },
+  "load": {
+    "maxChars": 14000
+  }
+}

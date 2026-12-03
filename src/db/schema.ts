@@ -1,0 +1,221 @@
+import { sql } from "drizzle-orm";
+import {
+  boolean,
+  check,
+  date,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+  uuid,
+  varchar,
+} from "drizzle-orm/pg-core";
+
+const timestamps = {
+  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp({ withTimezone: true })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
+};
+
+export const stationEnum = pgEnum("station", [
+  "about",
+  "experience",
+  "education",
+  "projects",
+  "skills",
+  "contact",
+]);
+export const skillCategoryEnum = pgEnum("skill_category", [
+  "language",
+  "frontend",
+  "backend",
+  "database",
+  "devops",
+  "cloud",
+  "tools",
+  "other",
+]);
+export const employmentTypeEnum = pgEnum("employment_type", [
+  "full_time",
+  "part_time",
+  "contract",
+  "internship",
+  "freelance",
+]);
+
+export type Station = (typeof stationEnum.enumValues)[number];
+export type SkillCategory = (typeof skillCategoryEnum.enumValues)[number];
+export type EmploymentType = (typeof employmentTypeEnum.enumValues)[number];
+
+export type Socials = {
+  github?: string;
+  linkedin?: string;
+  twitter?: string;
+  website?: string;
+  [k: string]: string | undefined;
+};
+export type GalleryImage = { url: string; key: string; alt?: string };
+
+const emptyTextArray = sql`'{}'::text[]`;
+
+export const profile = pgTable(
+  "profile",
+  {
+    id: integer().primaryKey().default(1),
+    fullName: varchar({ length: 120 }).notNull(),
+    headline: varchar({ length: 200 }).notNull(),
+    bio: text().notNull(),
+    location: varchar({ length: 120 }),
+    email: varchar({ length: 200 }).notNull(),
+    phone: varchar({ length: 40 }),
+    avatarUrl: text(),
+    avatarKey: text(),
+    resumeUrl: text(),
+    resumeKey: text(),
+    socials: jsonb().$type<Socials>().notNull().default({}),
+    availableForWork: boolean().notNull().default(false),
+    ...timestamps,
+  },
+  (t) => [check("profile_singleton", sql`${t.id} = 1`)],
+);
+
+export const experience = pgTable(
+  "experience",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    company: varchar({ length: 150 }).notNull(),
+    role: varchar({ length: 150 }).notNull(),
+    employmentType: employmentTypeEnum().notNull().default("full_time"),
+    location: varchar({ length: 120 }),
+    isRemote: boolean().notNull().default(false),
+    companyUrl: text(),
+    logoUrl: text(),
+    logoKey: text(),
+    startDate: date({ mode: "string" }).notNull(),
+    endDate: date({ mode: "string" }),
+    description: text(),
+    highlights: text().array().notNull().default(emptyTextArray),
+    techStack: text().array().notNull().default(emptyTextArray),
+    sortOrder: integer().notNull().default(0),
+    ...timestamps,
+  },
+  (t) => [index("experience_sort_order_idx").on(t.sortOrder)],
+);
+
+export const education = pgTable(
+  "education",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    institution: varchar({ length: 200 }).notNull(),
+    degree: varchar({ length: 150 }).notNull(),
+    fieldOfStudy: varchar({ length: 150 }),
+    location: varchar({ length: 120 }),
+    logoUrl: text(),
+    logoKey: text(),
+    startDate: date({ mode: "string" }).notNull(),
+    endDate: date({ mode: "string" }),
+    grade: varchar({ length: 50 }),
+    description: text(),
+    sortOrder: integer().notNull().default(0),
+    ...timestamps,
+  },
+  (t) => [index("education_sort_order_idx").on(t.sortOrder)],
+);
+
+export const project = pgTable(
+  "project",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    title: varchar({ length: 150 }).notNull(),
+    slug: varchar({ length: 160 }).notNull().unique(),
+    summary: varchar({ length: 300 }).notNull(),
+    description: text(),
+    coverUrl: text(),
+    coverKey: text(),
+    gallery: jsonb().$type<GalleryImage[]>().notNull().default([]),
+    techStack: text().array().notNull().default(emptyTextArray),
+    repoUrl: text(),
+    liveUrl: text(),
+    featured: boolean().notNull().default(false),
+    startDate: date({ mode: "string" }),
+    endDate: date({ mode: "string" }),
+    sortOrder: integer().notNull().default(0),
+    ...timestamps,
+  },
+  (t) => [
+    index("project_sort_order_idx").on(t.sortOrder),
+    index("project_featured_idx").on(t.featured),
+  ],
+);
+
+export const skill = pgTable(
+  "skill",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    name: varchar({ length: 80 }).notNull(),
+    category: skillCategoryEnum().notNull(),
+    level: integer().notNull().default(3),
+    iconUrl: text(),
+    iconKey: text(),
+    sortOrder: integer().notNull().default(0),
+    ...timestamps,
+  },
+  (t) => [
+    check("skill_level_range", sql`${t.level} BETWEEN 1 AND 5`),
+    unique("skill_name_category_unique").on(t.name, t.category),
+  ],
+);
+
+export const certification = pgTable("certification", {
+  id: uuid().primaryKey().defaultRandom(),
+  name: varchar({ length: 200 }).notNull(),
+  issuer: varchar({ length: 150 }).notNull(),
+  issueDate: date({ mode: "string" }),
+  expiryDate: date({ mode: "string" }),
+  credentialId: varchar({ length: 150 }),
+  credentialUrl: text(),
+  sortOrder: integer().notNull().default(0),
+  ...timestamps,
+});
+
+export const achievement = pgTable("achievement", {
+  id: uuid().primaryKey().defaultRandom(),
+  title: varchar({ length: 200 }).notNull(),
+  description: text(),
+  date: date({ mode: "string" }),
+  url: text(),
+  sortOrder: integer().notNull().default(0),
+  ...timestamps,
+});
+
+export const guideScript = pgTable("guide_script", {
+  id: uuid().primaryKey().defaultRandom(),
+  station: stationEnum().notNull().unique(),
+  title: varchar({ length: 100 }).notNull(),
+  lines: text().array().notNull().default(emptyTextArray),
+  sortOrder: integer().notNull().default(0),
+  ...timestamps,
+});
+
+export type Profile = typeof profile.$inferSelect;
+export type NewProfile = typeof profile.$inferInsert;
+export type Experience = typeof experience.$inferSelect;
+export type NewExperience = typeof experience.$inferInsert;
+export type Education = typeof education.$inferSelect;
+export type NewEducation = typeof education.$inferInsert;
+export type Project = typeof project.$inferSelect;
+export type NewProject = typeof project.$inferInsert;
+export type Skill = typeof skill.$inferSelect;
+export type NewSkill = typeof skill.$inferInsert;
+export type Certification = typeof certification.$inferSelect;
+export type NewCertification = typeof certification.$inferInsert;
+export type Achievement = typeof achievement.$inferSelect;
+export type NewAchievement = typeof achievement.$inferInsert;
+export type GuideScript = typeof guideScript.$inferSelect;
+export type NewGuideScript = typeof guideScript.$inferInsert;
