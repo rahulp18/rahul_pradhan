@@ -7,8 +7,19 @@ import { ARC_RADIUS, HOME_CAMERA, HOME_POINT, STATIONS, getStationCameraPose, ty
 
 export const TRACK_RADIUS = 6.4;
 export const ARC_SAMPLE_STEP = 0.5;
-/** Stand point sits this far (along the track) to the screen-right of the pedestal. */
-export const STAND_SHIFT = 1.5;
+/**
+ * Where the guide stands at a station: inside the alcove, not out on the ring corridor.
+ *
+ * `STAND_RADIUS` puts it in the room (the alcove runs 7.3 to 12.4) and 3.9 m in front of the
+ * feature wall, so the camera can come in close enough for the room to fill the frame without the
+ * guide crowding the lens. `STAND_SHIFT` is the lateral offset at that radius, which works out to
+ * 7.2 degrees — comfortably inside the alcove's 12.85 degree half-width, so the radial leg of the
+ * walk passes between the divider fins rather than through one. (The old 1.5 m at track radius was
+ * 13.43 degrees, which overhung the fin line; it was only safe because the guide stopped short of
+ * the threshold.)
+ */
+export const STAND_RADIUS = 8;
+export const STAND_SHIFT = 1;
 /** Starts on the track (within this of TRACK_RADIUS) walk the arc; deeper inside, a straight line. */
 const ON_TRACK_TOLERANCE = 0.3;
 
@@ -53,7 +64,8 @@ export function stationAngle(id: StationId): number {
 }
 
 export function getStandPoint(id: StationId): Vec3 {
-  return trackPoint(stationAngle(id) + STAND_SHIFT / TRACK_RADIUS);
+  const theta = stationAngle(id) + STAND_SHIFT / STAND_RADIUS;
+  return [STAND_RADIUS * Math.sin(theta), 0, -STAND_RADIUS * Math.cos(theta)];
 }
 
 /** Yaw (0 = facing +z, toward the home camera) for the robot standing at a station. */

@@ -10,6 +10,12 @@ export type StationDef = {
   position: Vec3;
   /** Point the camera looks at (a bit above the pedestal, shifted to leave room for a panel). */
   lookAt: Vec3;
+  /**
+   * The same point with no screen-right bias. Used when the station panel docks *below* the scene
+   * rather than beside it (under 1024 px), where biasing the shot left only pushes the room off
+   * the edge of a narrow frame instead of making room for anything.
+   */
+  lookAtCentered: Vec3;
   /** Camera position relative to `position`. */
   cameraOffset: Vec3;
   /** Index used to derive the station's ring tint. */
@@ -32,9 +38,22 @@ const LABELS: Record<StationId, string> = {
   contact: "Contact",
 };
 
-const CAMERA_DISTANCE = 8.6;
-const CAMERA_HEIGHT = 3.0;
-const SIDE_SHIFT = 2.8;
+/**
+ * Station framing. Tuned together with the guide's stand point in `robot/path.ts`, because the two
+ * are coupled: the camera cannot come closer to the room without the guide moving out of its way.
+ *
+ * The camera sits at radius 4.8 on the station's own angle and looks past the guide at the feature
+ * wall (radius 10.5), 6.9 m away — where it used to watch from 10.8 m out in the atrium, off to
+ * one side. The guide stands inside the alcove at radius 8.0, so it is in the room it is talking
+ * about rather than out on the ring corridor in front of it.
+ */
+const CAMERA_DISTANCE = 4.2;
+const CAMERA_HEIGHT = 2.5;
+/** Look target pushed *past* the pedestal, onto the feature wall, so the room fills the shot. */
+const LOOK_DEPTH = 1.5;
+const LOOK_HEIGHT = 1.5;
+/** Screen-right bias, dropped on narrow viewports where the panel docks below instead. */
+const LOOK_SIDE = 1.6;
 
 function buildStation(id: StationId, index: number): StationDef {
   const count = STATION_ORDER.length;
@@ -52,13 +71,11 @@ function buildStation(id: StationId, index: number): StationDef {
     id,
     label: LABELS[id],
     position: [x, 0, z],
-    // Station sits left of frame center: leaves room on the right for the robot / Phase 10 panel.
-    lookAt: [x + rightX * 1.6, 1.2, z + rightZ * 1.6],
-    cameraOffset: [
-      inX * CAMERA_DISTANCE + rightX * SIDE_SHIFT,
-      CAMERA_HEIGHT,
-      inZ * CAMERA_DISTANCE + rightZ * SIDE_SHIFT,
-    ],
+    // `-in` points outward, deeper into the alcove: the look target lands on the feature wall.
+    // Shifted to screen-right so the guide frames left and the panel has the right of the shot.
+    lookAt: [x - inX * LOOK_DEPTH + rightX * LOOK_SIDE, LOOK_HEIGHT, z - inZ * LOOK_DEPTH + rightZ * LOOK_SIDE],
+    lookAtCentered: [x - inX * LOOK_DEPTH, LOOK_HEIGHT, z - inZ * LOOK_DEPTH],
+    cameraOffset: [inX * CAMERA_DISTANCE, CAMERA_HEIGHT, inZ * CAMERA_DISTANCE],
     accentIndex: index,
     facingY: Math.atan2(inX, inZ),
   };
@@ -74,10 +91,15 @@ export type CameraPose = { position: Vec3; lookAt: Vec3 };
  * Overview pose: standing in the entrance foyer, inside the glass and below the ceiling, looking
  * across the atrium at the gallery. It has to sit under `CEILING_HEIGHT` and inside `GLASS_RADIUS`
  * (see `mansion/layout.ts`), or the shot is taken from above the roof.
+ *
+ * Nearly level on purpose (about 6 degrees down, against 12 before). Pitching down from head
+ * height filled the bottom of the frame with empty atrium floor and pushed the rooms into a thin
+ * band at the top; eye level gives the frame to the gallery and makes the guide read at a
+ * believable size rather than a figure seen from a balcony.
  */
 export const HOME_CAMERA: CameraPose = {
-  position: [0, 4.5, 12.8],
-  lookAt: [0, 1.1, -2.6],
+  position: [0, 3.2, 9.6],
+  lookAt: [0, 1.95, -3.2],
 };
 
 export function getStationCameraPose(id: StationId): CameraPose {
@@ -92,6 +114,26 @@ export function getStationCameraPose(id: StationId): CameraPose {
   };
 }
 
-export function getCameraPose(id: StationId | null): CameraPose {
-  return id === null ? HOME_CAMERA : getStationCameraPose(id);
+/**
+ * Camera pose for a station, or the overview (`null`).
+ *
+ * `sideBias` is how much of the screen-right look offset to apply: 1 when the station panel docks
+ * beside the scene and the shot should leave room for it, 0 when it docks below and the room
+ * should sit centred. The camera *position* never changes, so the robot's stand facing
+ * (`path.ts`, which reads the position only) is unaffected.
+ */
+export function getCameraPose(id: StationId | null, sideBias = 1): CameraPose {
+  if (id === null) return HOME_CAMERA;
+  const pose = getStationCameraPose(id);
+  if (sideBias >= 1) return pose;
+  const { lookAt, lookAtCentered } = STATIONS[id];
+  const t = Math.max(0, sideBias);
+  return {
+    position: pose.position,
+    lookAt: [
+      lookAtCentered[0] + (lookAt[0] - lookAtCentered[0]) * t,
+      lookAtCentered[1] + (lookAt[1] - lookAtCentered[1]) * t,
+      lookAtCentered[2] + (lookAt[2] - lookAtCentered[2]) * t,
+    ],
+  };
 }

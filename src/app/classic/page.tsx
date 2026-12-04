@@ -1,8 +1,3 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import { getPublicPortfolio } from "@/db/queries";
-import { getSiteUrl } from "@/lib/site";
-import { markdownToPlain, personJsonLd, truncate } from "@/lib/json-ld";
 import { JsonLd, PublicShell } from "@/components/public/public-shell";
 import { AboutSection } from "@/components/public/sections/about-section";
 import { ContactSection } from "@/components/public/sections/contact-section";
@@ -11,6 +6,12 @@ import { EducationSection } from "@/components/public/sections/education-section
 import { ExperienceSection } from "@/components/public/sections/experience-section";
 import { ProjectsSection } from "@/components/public/sections/projects-section";
 import { SkillsSection } from "@/components/public/sections/skills-section";
+import { getPublicPortfolio } from "@/db/queries";
+import { markdownToPlain, personJsonLd, truncate } from "@/lib/json-ld";
+import { heroStats } from "@/lib/portfolio-stats";
+import { getSiteUrl } from "@/lib/site";
+import type { Metadata } from "next";
+import Link from "next/link";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { profile } = await getPublicPortfolio();
@@ -32,11 +33,18 @@ export default async function ClassicPage() {
 
   if (!profile) {
     return (
-      <main className="grid min-h-screen place-items-center bg-phase-bg px-6 text-center">
-        <div className="max-w-md space-y-3">
-          <h1 className="text-3xl font-semibold tracking-tight">Content coming soon</h1>
-          <p className="text-muted-foreground">This portfolio is being put together. Please check back shortly.</p>
-          <Link href="/" className="inline-block text-sm underline underline-offset-4 hover:text-phase-accent">
+      <main className="bg-grain relative grid min-h-screen place-items-center overflow-hidden bg-phase-bg px-6 text-center">
+        <div aria-hidden className="aurora -z-10" />
+        <div className="panel relative max-w-md px-8 py-10">
+          <p className="eyebrow text-phase-accent">Portfolio</p>
+          <h1 className="display mt-4 text-3xl">Content coming soon</h1>
+          <p className="mt-3 text-muted-foreground">
+            This portfolio is being put together. Please check back shortly.
+          </p>
+          <Link
+            href="/"
+            className="mt-6 inline-flex min-h-11 items-center rounded-full border border-border px-5 text-sm font-medium transition-colors hover:border-phase-accent/40 hover:text-phase-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          >
             Back to home
           </Link>
         </div>
@@ -47,7 +55,7 @@ export default async function ClassicPage() {
   return (
     <PublicShell portfolio={portfolio}>
       <JsonLd data={personJsonLd(portfolio, getSiteUrl())} />
-      <AboutSection profile={profile} />
+      <AboutSection profile={profile} stats={heroStats(portfolio)} />
       <ExperienceSection experiences={portfolio.experiences} generatedAt={portfolio.generatedAt} />
       <EducationSection education={portfolio.education} />
       <ProjectsSection projects={portfolio.projects} />

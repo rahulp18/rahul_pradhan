@@ -1,9 +1,10 @@
 import { safeHref } from "@/lib/safe-href";
 import Image from "next/image";
+import { ArrowUpRightIcon } from "lucide-react";
 import type { PublicExperience } from "@/db/public-types";
 import { durationLabel, formatRange } from "@/lib/format";
 import { Markdown } from "@/components/public/markdown";
-import { ChipList, ExternalLinkHint, Monogram, SectionShell } from "./section-shell";
+import { AccentBadge, ChipList, ExternalLinkHint, LogoTile, Monogram, SectionShell } from "./section-shell";
 
 function typeLabel(t: string): string {
   const words = t.replace(/[-_]/g, " ");
@@ -12,6 +13,13 @@ function typeLabel(t: string): string {
     : words.replace(/^\w/, (c) => c.toUpperCase());
 }
 
+/**
+ * Career timeline.
+ *
+ * The company logo *is* the timeline node - it sits centred on the spine
+ * instead of a generic dot, so the rail itself carries brand recognition and
+ * the eye can scan employers without reading a word.
+ */
 export function ExperienceSection({
   experiences,
   generatedAt,
@@ -21,80 +29,121 @@ export function ExperienceSection({
 }) {
   if (experiences.length === 0) return null;
   return (
-    <SectionShell id="experience" eyebrow="Career" title="Experience">
-      <ol className="relative space-y-10 border-l border-border pl-6 sm:pl-8">
+    <SectionShell
+      id="experience"
+      index="01"
+      eyebrow="Career"
+      title="Experience"
+      lead="Roles, the problems they put in front of me, and what shipped."
+    >
+      <ol className="relative space-y-6 sm:space-y-8">
+        <span aria-hidden className="spine left-[1.375rem] sm:left-[1.75rem]" />
+
         {experiences.map((e) => {
           const duration = durationLabel(e.startDate, e.endDate, generatedAt);
+          const current = e.endDate === null;
           return (
-            <li key={e.id} className="relative">
+            <li key={e.id} className="reveal-item relative pl-16 sm:pl-[5.25rem]">
               <span
                 aria-hidden
-                className="absolute -left-[calc(1.5rem+5px)] top-2 size-2.5 rounded-full bg-phase-accent ring-4 ring-background sm:-left-[calc(2rem+5px)]"
-              />
-              <div className="flex items-start gap-4">
-                {e.logoUrl ? (
-                  <Image
-                    src={e.logoUrl}
-                    alt=""
-                    width={48}
-                    height={48}
-                    sizes="48px"
-                    unoptimized
-                    className="size-12 shrink-0 rounded-xl border bg-card object-contain p-1"
-                  />
-                ) : (
-                  <Monogram name={e.company} className="size-12 text-sm" />
-                )}
-                <div className="min-w-0 flex-1">
-                  <h3 className="text-lg font-semibold tracking-tight">{e.role}</h3>
-                  <p className="text-muted-foreground">
-                    {e.companyUrl ? (
-                      <a
-                        href={safeHref(e.companyUrl) ?? undefined}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="font-medium text-foreground underline decoration-border underline-offset-4 hover:text-phase-accent hover:decoration-phase-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                      >
-                        {e.company}
-                        <ExternalLinkHint />
-                      </a>
-                    ) : (
-                      <span className="font-medium text-foreground">{e.company}</span>
-                    )}
-                    <span aria-hidden> · </span>
-                    <span>{typeLabel(e.employmentType)}</span>
-                    {e.location ? (
-                      <>
-                        <span aria-hidden> · </span>
-                        <span>{e.location}</span>
-                      </>
-                    ) : null}
-                  </p>
-                  <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                    <time dateTime={e.startDate}>{formatRange(e.startDate, e.endDate)}</time>
-                    {duration ? <span aria-hidden>·</span> : null}
-                    {duration ? <span>{duration}</span> : null}
-                    {e.isRemote ? (
-                      <span className="rounded-full bg-phase-accent-soft px-2 py-0.5 text-xs font-medium text-phase-accent">
-                        Remote
-                      </span>
-                    ) : null}
-                  </p>
-                </div>
-              </div>
-              <div className="mt-4 space-y-4 sm:pl-16">
-                {e.description ? <Markdown>{e.description}</Markdown> : null}
-                {e.highlights.length > 0 ? (
-                  <ul className="ml-5 list-disc space-y-1.5 text-muted-foreground marker:text-phase-accent">
-                    {e.highlights.map((h) => (
-                      <li key={h} className="pl-1 leading-7 break-words">
-                        {h}
-                      </li>
-                    ))}
-                  </ul>
+                className="absolute top-6 left-0 grid size-11 place-items-center sm:size-14"
+              >
+                {current ? (
+                  <span className="absolute inset-0 animate-ping rounded-xl bg-phase-accent/15 [animation-duration:3s]" />
                 ) : null}
-                <ChipList items={e.techStack} label={`Technologies used at ${e.company}`} />
-              </div>
+                {e.logoUrl ? (
+                  <LogoTile className="relative size-11 sm:size-14">
+                    <Image
+                      src={e.logoUrl}
+                      alt=""
+                      width={56}
+                      height={56}
+                      sizes="56px"
+                      unoptimized
+                      className="size-full rounded-lg object-contain"
+                    />
+                  </LogoTile>
+                ) : (
+                  <Monogram name={e.company} className="relative size-11 text-sm sm:size-14 sm:text-base" />
+                )}
+              </span>
+
+              <article className="panel lift sheen p-5 sm:p-7">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0">
+                    <h3 className="text-lg font-semibold tracking-tight text-balance sm:text-xl">{e.role}</h3>
+                    <p className="mt-1.5 text-sm text-muted-foreground">
+                      {e.companyUrl ? (
+                        <a
+                          href={safeHref(e.companyUrl) ?? undefined}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="group inline-flex items-center gap-1 font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:text-phase-accent hover:decoration-phase-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                        >
+                          {e.company}
+                          <ArrowUpRightIcon
+                            className="size-3.5 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                            aria-hidden
+                          />
+                          <ExternalLinkHint />
+                        </a>
+                      ) : (
+                        <span className="font-medium text-foreground">{e.company}</span>
+                      )}
+                      <span aria-hidden> · </span>
+                      <span>{typeLabel(e.employmentType)}</span>
+                      {e.location ? (
+                        <>
+                          <span aria-hidden> · </span>
+                          <span>{e.location}</span>
+                        </>
+                      ) : null}
+                    </p>
+                  </div>
+
+                  <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-col sm:items-end sm:gap-1.5">
+                    <time dateTime={e.startDate} className="eyebrow whitespace-nowrap text-muted-foreground">
+                      {formatRange(e.startDate, e.endDate)}
+                    </time>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {duration ? (
+                        <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                          {duration}
+                        </span>
+                      ) : null}
+                      {e.isRemote ? <AccentBadge>Remote</AccentBadge> : null}
+                      {current ? (
+                        <AccentBadge>
+                          <span className="size-1.5 rounded-full bg-phase-accent" aria-hidden />
+                          Current
+                        </AccentBadge>
+                      ) : null}
+                    </div>
+                  </div>
+                </div>
+
+                {e.description || e.highlights.length > 0 || e.techStack.length > 0 ? (
+                  <div className="mt-5 space-y-5 border-t border-border/70 pt-5">
+                    {e.description ? <Markdown className="text-sm/7">{e.description}</Markdown> : null}
+
+                    {e.highlights.length > 0 ? (
+                      <ul className="space-y-2.5">
+                        {e.highlights.map((h) => (
+                          <li key={h} className="flex gap-3 text-sm/7 text-muted-foreground">
+                            <span
+                              aria-hidden
+                              className="mt-[0.6875rem] size-1.5 shrink-0 rotate-45 rounded-[1px] bg-phase-accent"
+                            />
+                            <span className="min-w-0 break-words">{h}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+
+                    <ChipList items={e.techStack} label={`Technologies used at ${e.company}`} />
+                  </div>
+                ) : null}
+              </article>
             </li>
           );
         })}

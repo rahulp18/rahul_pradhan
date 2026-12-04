@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, type ComponentRef } from "react";
 import { useFrame } from "@react-three/fiber";
+import { MeshReflectorMaterial } from "@react-three/drei";
 import { Color, DoubleSide, MeshStandardMaterial } from "three";
 import { useLiveTheme } from "../use-scene-theme";
 import {
@@ -32,13 +33,13 @@ const MULLION_COUNT = 17;
 export function Shell() {
   const live = useLiveTheme();
 
-  const floor = useRef<MeshStandardMaterial>(null);
+  const floor = useRef<ComponentRef<typeof MeshReflectorMaterial>>(null);
   const strip = useRef<MeshStandardMaterial>(null);
   const backWall = useRef<MeshStandardMaterial>(null);
   const ceiling = useRef<MeshStandardMaterial>(null);
   const glass = useRef<MeshStandardMaterial>(null);
   // Shared by every fin: one material to tint, and one to dispose.
-  const mullion = useMemo(() => new MeshStandardMaterial({ roughness: 0.4, metalness: 0.7 }), []);
+  const mullion = useMemo(() => new MeshStandardMaterial({ roughness: 0.26, metalness: 0.88 }), []);
   const cove = useRef<MeshStandardMaterial>(null);
   const oculusRim = useRef<MeshStandardMaterial>(null);
 
@@ -63,9 +64,11 @@ export function Shell() {
     accent.copy(live.sunColor);
 
     if (floor.current) {
-      floor.current.color.copy(deep);
+      // Darker than the walls on purpose: the reflection is what should read on the floor, and a
+      // bright base colour washes it straight back out.
+      floor.current.color.copy(deep).multiplyScalar(0.62);
       // A touch of the sky bounces off a polished floor.
-      floor.current.color.lerp(a.copy(live.skyBottom), 0.08);
+      floor.current.color.lerp(a.copy(live.skyBottom), 0.06);
     }
     if (strip.current) {
       // Cooled toward the sky so it reads as an inlaid light, not a white stripe.
@@ -101,10 +104,31 @@ export function Shell() {
 
   return (
     <group name="mansion-shell">
-      {/* Floor across the whole footprint. */}
+      {/*
+        Floor across the whole footprint, with a real planar reflection rather than a standard
+        material. It is the largest surface in the frame by a wide margin, and a dark stone floor
+        mirroring the lit rooms is the strongest single cue that an interior is expensive — an
+        environment map alone only ever gave it a vague sheen.
+
+        `resolution` and `blur` are the cost knobs: this re-renders the scene into a 512px buffer
+        each frame and blurs it, which is the most expensive thing in the mansion. The blur is
+        anisotropic (wide across, tighter along) so the reflection smears the way a polished floor
+        does instead of mirroring sharply.
+      */}
       <mesh rotation-x={-Math.PI / 2} receiveShadow>
         <circleGeometry args={[GLASS_RADIUS + 1.5, 96]} />
-        <meshStandardMaterial ref={floor} roughness={0.28} metalness={0.35} />
+        <MeshReflectorMaterial
+          ref={floor}
+          resolution={512}
+          blur={[420, 120]}
+          mixBlur={1.1}
+          mixStrength={2.6}
+          depthScale={1}
+          minDepthThreshold={0.35}
+          maxDepthThreshold={1.25}
+          roughness={0.62}
+          metalness={0.22}
+        />
       </mesh>
 
       {/* Emissive guide strip inlaid along the corridor the robot walks. */}
@@ -127,7 +151,7 @@ export function Shell() {
             galleryHalf * 2,
           ]}
         />
-        <meshStandardMaterial ref={backWall} side={DoubleSide} roughness={0.75} metalness={0.08} />
+        <meshStandardMaterial ref={backWall} side={DoubleSide} roughness={0.62} metalness={0.12} />
       </mesh>
 
       {/* Cove light: a thin emissive band washing the top of the back wall. */}
@@ -166,8 +190,8 @@ export function Shell() {
           side={DoubleSide}
           transparent
           opacity={0.14}
-          roughness={0.05}
-          metalness={0.9}
+          roughness={0.04}
+          metalness={0.25}
           depthWrite={false}
         />
       </mesh>

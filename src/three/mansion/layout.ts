@@ -67,8 +67,10 @@ export type RoomDef = {
   tagline: string;
   feature: RoomFeature;
   /**
-   * Hue in degrees for this room's accent. All six sit in the electric-blue -> violet
-   * band so the mansion reads as one palette while each room stays distinguishable.
+   * Hue in degrees for this room's accent, consumed as OKLCH (see `three/color.ts`), so a
+   * room's hue changes without its brightness changing. The six sweep azure -> rose, the
+   * same band the `--phase-accent` tokens use, so the 3D space and the 2D chrome read as
+   * one palette while each room stays tellable apart.
    */
   hue: number;
   /** Centre angle of the alcove (radians). */
@@ -84,9 +86,13 @@ const ROOM_META: Record<StationId, { roomName: string; tagline: string; feature:
   contact: { roomName: "Rooftop Garden", tagline: "Let us talk", feature: "garden" },
 };
 
-/** Electric blue -> violet sweep across the arc. */
-const HUE_START = 198;
-const HUE_END = 288;
+/**
+ * Azure -> rose sweep across the arc. The old 198-288 span put the six rooms 18 degrees apart,
+ * close enough that the three middle rooms were the same blue; widening it to 125 degrees gives
+ * each room its own colour while staying inside the site's accent band (205-330).
+ */
+const HUE_START = 200;
+const HUE_END = 325;
 
 function hueFor(index: number, count: number): number {
   return HUE_START + ((HUE_END - HUE_START) * index) / Math.max(1, count - 1);

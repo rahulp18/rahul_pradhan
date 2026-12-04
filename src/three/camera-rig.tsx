@@ -2,19 +2,24 @@
 
 import { useEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { MathUtils } from "three";
+import { MathUtils, PerspectiveCamera } from "three";
 import gsap from "gsap";
 import { useTourStore } from "@/store/tour-store";
 import type { StationId } from "@/store/tour-logic";
-import { ALCOVE_INNER } from "./mansion/layout";
+import { ALCOVE_INNER, CEILING_HEIGHT, GLASS_RADIUS, galleryHalfAngle } from "./mansion/layout";
 import { robotPose } from "./robot/robot-pose";
 import { getCameraPose, HOME_CAMERA } from "./stations";
 
 type Proxy = { px: number; py: number; pz: number; tx: number; ty: number; tz: number };
 
-/** Third-person rig: metres behind the robot, and how high. */
-const FOLLOW_BACK = 5.6;
-const FOLLOW_HEIGHT = 2.9;
+/**
+ * Third-person rig: metres behind the robot, and how high.
+ *
+ * The station pose now ends 3.3 m from the guide, but holding that the whole way would make a long
+ * arc walk feel cramped, so the trail sits a little wider and the settle closes the last metre.
+ */
+const FOLLOW_BACK = 4.6;
+const FOLLOW_HEIGHT = 2.55;
 /**
  * The look-at point is pushed ahead of the robot and toward screen-right, which frames the robot
  * left of centre. Same trick as the station poses in `stations.ts`, and for the same reason: the
@@ -35,6 +40,57 @@ const SETTLE_SECONDS = 0.9;
  * shot clean without the cost of a collision test.
  */
 const MAX_FOLLOW_RADIUS = ALCOVE_INNER - 0.5;
+
+/**
+ * `fov` in three is the VERTICAL field of view, so how much of a room a viewport actually shows
+ * depends on its aspect ratio. Fixed at 45, a 9:19.5 phone held upright sees a 10.8 degree
+ * horizontal half-angle against 36.4 on a 16:9 desktop: a telephoto crop that hides the room on
+ * either side of the guide.
+ *
+ * So the vertical fov is widened on narrow viewports to hold the horizontal coverage of the 16:9
+ * reference, clamped at both ends — below MIN it is pointlessly tight, above MAX the edge
+ * distortion reads as a fisheye. A 9:19.5 phone lands at 70 degrees, which restores the
+ * horizontal half-angle to 17.9 and shows the whole alcove across the frame.
+ */
+const BASE_FOV = 45;
+const REFERENCE_ASPECT = 16 / 9;
+const MIN_FOV = 40;
+const MAX_FOV = 70;
+const REFERENCE_TAN_H = Math.tan(MathUtils.degToRad(BASE_FOV / 2)) * REFERENCE_ASPECT;
+
+function fovForAspect(aspect: number): number {
+  const fov = 2 * MathUtils.radToDeg(Math.atan(REFERENCE_TAN_H / Math.max(aspect, 0.2)));
+  return MathUtils.clamp(fov, MIN_FOV, MAX_FOV);
+}
+
+/**
+ * Building envelope, applied to the final position every frame whatever produced the pose
+ * (station, tween or follow). `MAX_FOLLOW_RADIUS` above only guards the follow rig; this also
+ * guards the tweens, and adds the floor and ceiling that the radial clamp never covered.
+ *
+ * The limit is angle-aware because the plan is not a circle: across the gallery the first wall is
+ * the alcove threshold, while the open entrance side runs out to the glass.
+ */
+const GALLERY_HALF = galleryHalfAngle();
+const MAX_RADIUS_GALLERY = ALCOVE_INNER - 0.4;
+const MAX_RADIUS_FOYER = GLASS_RADIUS - 0.6;
+const MIN_CAMERA_Y = 0.9;
+const MAX_CAMERA_Y = CEILING_HEIGHT - 0.5;
+
+/**
+ * The station panel docks to the right of the scene from 1024 px and becomes a bottom sheet below
+ * it (see `station-panel.tsx`). The shot is biased to screen-right only while the panel is beside
+ * it; on a narrow viewport that bias would just push the room off the edge of the frame.
+ */
+const PANEL_DOCKS_RIGHT = "(min-width: 1024px)";
+
+function panelDocksRight(): boolean {
+  return typeof window !== "undefined" && window.matchMedia(PANEL_DOCKS_RIGHT).matches;
+}
+
+function sideBias(): number {
+  return panelDocksRight() ? 1 : 0;
+}
 
 function prefersReducedMotion(): boolean {
   return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -63,12 +119,14 @@ export function CameraRig() {
   const tween = useRef<gsap.core.Tween | null>(null);
   /** True while the robot is walking and the camera is trailing it. */
   const following = useRef(false);
+  /** Last aspect the projection was built for, so the fov is recomputed only on a real resize. */
+  const aspect = useRef(0);
 
   useEffect(() => {
     const p = proxy.current;
 
     const tweenTo = (id: StationId | null, seconds: number, instant: boolean) => {
-      const pose = getCameraPose(id);
+      const pose = getCameraPose(id, sideBias());
       tween.current?.kill();
       following.current = false;
       const target = {
@@ -122,7 +180,17 @@ export function CameraRig() {
       }
     });
 
+    // Crossing the panel breakpoint (rotating a phone, resizing a window) re-frames the shot that
+    // is already parked at a station. Following rigs re-read the bias every frame, so skip those.
+    const dock = window.matchMedia(PANEL_DOCKS_RIGHT);
+    const onDockChange = () => {
+      if (following.current) return;
+      tweenTo(useTourStore.getState().currentStation, 0.4, false);
+    };
+    dock.addEventListener("change", onDockChange);
+
     return () => {
+      dock.removeEventListener("change", onDockChange);
       unsubscribe();
       tween.current?.kill();
       tween.current = null;
@@ -131,8 +199,18 @@ export function CameraRig() {
     };
   }, []);
 
-  useFrame(({ camera }, delta) => {
+  useFrame(({ camera, size }, delta) => {
     const p = proxy.current;
+
+    // Hold the horizontal coverage steady across viewports; only on a real resize.
+    if (camera instanceof PerspectiveCamera) {
+      const next = size.width / Math.max(1, size.height);
+      if (Math.abs(next - aspect.current) > 1e-3) {
+        aspect.current = next;
+        camera.fov = fovForAspect(next);
+        camera.updateProjectionMatrix();
+      }
+    }
 
     if (following.current) {
       const dt = Math.min(delta, 0.1);
@@ -152,8 +230,11 @@ export function CameraRig() {
         targetPx *= k;
         targetPz *= k;
       }
-      const targetTx = x + fx * FOLLOW_LOOK_AHEAD + rx * FOLLOW_LOOK_SIDE;
-      const targetTz = z + fz * FOLLOW_LOOK_AHEAD + rz * FOLLOW_LOOK_SIDE;
+      // Same screen-right bias as the station poses, and dropped for the same reason on a narrow
+      // viewport, so the walk and the arrival frame the guide identically.
+      const look = FOLLOW_LOOK_SIDE * sideBias();
+      const targetTx = x + fx * FOLLOW_LOOK_AHEAD + rx * look;
+      const targetTz = z + fz * FOLLOW_LOOK_AHEAD + rz * look;
 
       p.px = MathUtils.damp(p.px, targetPx, FOLLOW_LAMBDA_POS, dt);
       p.py = MathUtils.damp(p.py, FOLLOW_HEIGHT, FOLLOW_LAMBDA_POS, dt);
@@ -163,7 +244,19 @@ export function CameraRig() {
       p.tz = MathUtils.damp(p.tz, targetTz, FOLLOW_LAMBDA_LOOK, dt);
     }
 
-    camera.position.set(p.px, p.py, p.pz);
+    // Final guard: no pose, tween or follow frame may leave the building.
+    let cx = p.px;
+    let cz = p.pz;
+    const r = Math.hypot(cx, cz);
+    // Same angle convention as `mansion/layout.ts`: 0 is straight behind the atrium (-z).
+    const maxR = Math.abs(Math.atan2(cx, -cz)) <= GALLERY_HALF ? MAX_RADIUS_GALLERY : MAX_RADIUS_FOYER;
+    if (r > maxR) {
+      const k = maxR / r;
+      cx *= k;
+      cz *= k;
+    }
+
+    camera.position.set(cx, MathUtils.clamp(p.py, MIN_CAMERA_Y, MAX_CAMERA_Y), cz);
     camera.lookAt(p.tx, p.ty, p.tz);
   });
 

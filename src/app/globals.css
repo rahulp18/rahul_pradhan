@@ -7,9 +7,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  --font-heading: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --color-phase-bg: var(--phase-bg);
   --color-phase-accent: var(--phase-accent);
   --color-phase-accent-foreground: var(--phase-accent-foreground);
@@ -52,168 +52,221 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* ---------------------------------------------------------------------------
+ * Palette
+ *
+ * Everything is OKLCH so lightness is *perceptual*: two tokens with the same L
+ * read as equally bright at any hue, which is what keeps the five time-of-day
+ * phases balanced instead of one phase shouting.
+ *
+ * Two deliberate choices for reading comfort:
+ *   1. No pure white and no pure black. The light canvas is L 0.988 and ink is
+ *      L 0.235 (~16:1, not the ~20:1 of #000 on #fff). Max contrast is not max
+ *      comfort - it is what causes halation and eye fatigue on long reads.
+ *   2. Every neutral carries a trace of the accent hue (chroma 0.004-0.026).
+ *      A dead-grey chrome next to a blue/violet 3D scene reads as "broken";
+ *      a hinted neutral reads as one designed system.
+ * ------------------------------------------------------------------------ */
+
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  color-scheme: light;
+
+  /* Surfaces, low to high: phase-bg (page) < background < card < popover. */
+  --background: oklch(0.988 0.004 258);
+  --foreground: oklch(0.235 0.018 265);
+  --card: oklch(0.996 0.002 258);
+  --card-foreground: oklch(0.235 0.018 265);
+  --popover: oklch(0.999 0.001 258);
+  --popover-foreground: oklch(0.235 0.018 265);
+
+  /* Ink-navy, not black: neutral enough for the admin, warm enough to sit
+     next to any phase accent without clashing. */
+  --primary: oklch(0.28 0.035 265);
+  --primary-foreground: oklch(0.985 0.005 258);
+  --secondary: oklch(0.955 0.008 258);
+  --secondary-foreground: oklch(0.28 0.03 265);
+  --muted: oklch(0.958 0.007 258);
+  /* 5.7:1 on --background - usable for body copy, not just captions. */
+  --muted-foreground: oklch(0.505 0.022 262);
+  --accent: oklch(0.945 0.012 258);
+  --accent-foreground: oklch(0.28 0.03 265);
+  --destructive: oklch(0.545 0.21 27.5);
+
+  /* --input is a real slate hairline, not the near-invisible one shadcn ships
+     (1.35:1). WCAG 1.4.11 asks 3:1 of any boundary that identifies a control,
+     and in this kit the same token also fills the unchecked switch track and
+     the disabled field, so raising it fixes three controls at once. The ring
+     is chromatic so focus is never ambiguous against a neutral chrome. */
+  --border: oklch(0.912 0.008 258);
+  --input: oklch(0.658 0.018 258);
+  --ring: oklch(0.62 0.14 262);
+
+  /* Categorical: near-equal perceived lightness, hue gaps >= 36 deg so the
+     series stay separable for the common colour-vision deficiencies. */
+  --chart-1: oklch(0.6 0.17 258);
+  --chart-2: oklch(0.66 0.13 196);
+  --chart-3: oklch(0.58 0.19 305);
+  --chart-4: oklch(0.7 0.15 160);
+  --chart-5: oklch(0.65 0.17 32);
+
+  --radius: 0.75rem;
+
+  --sidebar: oklch(0.971 0.006 258);
+  --sidebar-foreground: oklch(0.235 0.018 265);
+  --sidebar-primary: oklch(0.28 0.035 265);
+  --sidebar-primary-foreground: oklch(0.985 0.005 258);
+  --sidebar-accent: oklch(0.94 0.012 258);
+  --sidebar-accent-foreground: oklch(0.28 0.03 265);
+  --sidebar-border: oklch(0.906 0.009 258);
+  --sidebar-ring: oklch(0.62 0.14 262);
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
-}
+  color-scheme: dark;
 
+  /* Deep ink-navy rather than neutral charcoal, and foreground L 0.955 rather
+     than pure white: light text on a dark field blooms, so backing both ends
+     off a few points removes the glare without losing crispness (~16.7:1). */
+  --background: oklch(0.172 0.016 265);
+  --foreground: oklch(0.955 0.006 258);
+  --card: oklch(0.215 0.018 265);
+  --card-foreground: oklch(0.955 0.006 258);
+  --popover: oklch(0.232 0.02 265);
+  --popover-foreground: oklch(0.955 0.006 258);
+
+  --primary: oklch(0.915 0.012 258);
+  --primary-foreground: oklch(0.215 0.025 265);
+  --secondary: oklch(0.275 0.02 265);
+  --secondary-foreground: oklch(0.955 0.006 258);
+  --muted: oklch(0.268 0.018 265);
+  /* 8:1 on --background. */
+  --muted-foreground: oklch(0.735 0.022 262);
+  --accent: oklch(0.3 0.025 265);
+  --accent-foreground: oklch(0.97 0.006 258);
+  --destructive: oklch(0.68 0.18 23);
+
+  /* Translucent so borders hold up over card, popover and glass surfaces
+     alike, but light enough to actually be seen (the old 10% was not). */
+  --border: oklch(0.98 0.015 262 / 16%);
+  --input: oklch(0.98 0.015 262 / 40%);
+  --ring: oklch(0.68 0.14 262);
+
+  --chart-1: oklch(0.7 0.15 258);
+  --chart-2: oklch(0.76 0.12 196);
+  --chart-3: oklch(0.7 0.17 305);
+  --chart-4: oklch(0.78 0.14 160);
+  --chart-5: oklch(0.74 0.15 36);
+
+  --sidebar: oklch(0.2 0.018 265);
+  --sidebar-foreground: oklch(0.955 0.006 258);
+  --sidebar-primary: oklch(0.72 0.14 262);
+  --sidebar-primary-foreground: oklch(0.172 0.02 265);
+  --sidebar-accent: oklch(0.28 0.022 265);
+  --sidebar-accent-foreground: oklch(0.96 0.006 258);
+  --sidebar-border: oklch(0.98 0.015 262 / 15%);
+  --sidebar-ring: oklch(0.68 0.14 262);
+}
 
 /*
  * Time-of-day theme (set on <html> by the no-flash script / theme store):
  *   data-phase = dawn | morning | afternoon | evening | night, plus `.dark`.
- * Phase tokens are for highlights only (links, badges, glows). --primary and
- * --ring are intentionally untouched so the admin stays readable.
+ *
+ * Phase tokens drive highlights only (links, badges, glows, page canvas);
+ * --primary and --ring stay neutral so the admin never shifts under the owner.
+ *
+ * Hues are spread around the wheel with >= 26 deg between neighbours so the
+ * five phases are told apart at a glance, and they read as a day: rose dawn ->
+ * indigo morning -> azure noon -> magenta dusk -> deep indigo night. Within a
+ * mode every accent shares one lightness (0.47 light / 0.80 dark), so no phase
+ * is heavier than another and each clears AA both as text on its canvas and as
+ * a surface under its own foreground.
  */
 :root {
   --phase-bg: var(--background);
   --phase-accent: var(--primary);
   --phase-accent-foreground: var(--primary-foreground);
   --phase-accent-soft: var(--muted);
-  --phase-glow: oklch(0.8 0 0 / 0.25);
+  --phase-glow: oklch(0.72 0.02 262 / 0.2);
 }
 
 :root[data-phase="dawn"] {
-  --phase-bg: oklch(0.985 0.008 262);
-  --phase-accent: oklch(0.5 0.17 262);
-  --phase-accent-foreground: oklch(0.99 0.01 262);
-  --phase-accent-soft: oklch(0.955 0.03 262);
-  --phase-glow: oklch(0.8 0.15 262 / 0.35);
+  --phase-bg: oklch(0.976 0.009 330);
+  --phase-accent: oklch(0.47 0.17 330);
+  --phase-accent-foreground: oklch(0.99 0.012 330);
+  --phase-accent-soft: oklch(0.953 0.034 330);
+  --phase-glow: oklch(0.72 0.16 330 / 0.28);
 }
 
 :root[data-phase="morning"] {
-  --phase-bg: oklch(0.985 0.008 228);
-  --phase-accent: oklch(0.48 0.13 228);
-  --phase-accent-foreground: oklch(0.99 0.01 228);
-  --phase-accent-soft: oklch(0.955 0.03 228);
-  --phase-glow: oklch(0.8 0.15 228 / 0.35);
+  --phase-bg: oklch(0.976 0.009 240);
+  --phase-accent: oklch(0.47 0.165 240);
+  --phase-accent-foreground: oklch(0.99 0.012 240);
+  --phase-accent-soft: oklch(0.953 0.034 240);
+  --phase-glow: oklch(0.72 0.15 240 / 0.28);
 }
 
 :root[data-phase="afternoon"] {
-  --phase-bg: oklch(0.985 0.008 205);
-  --phase-accent: oklch(0.46 0.1 205);
-  --phase-accent-foreground: oklch(0.99 0.01 205);
-  --phase-accent-soft: oklch(0.955 0.03 205);
-  --phase-glow: oklch(0.8 0.15 205 / 0.35);
+  --phase-bg: oklch(0.976 0.009 205);
+  --phase-accent: oklch(0.47 0.11 205);
+  --phase-accent-foreground: oklch(0.99 0.012 205);
+  --phase-accent-soft: oklch(0.953 0.032 205);
+  --phase-glow: oklch(0.74 0.12 205 / 0.28);
 }
 
 :root[data-phase="evening"] {
-  --phase-bg: oklch(0.985 0.008 288);
-  --phase-accent: oklch(0.5 0.15 288);
-  --phase-accent-foreground: oklch(0.99 0.01 288);
-  --phase-accent-soft: oklch(0.955 0.03 288);
-  --phase-glow: oklch(0.8 0.15 288 / 0.35);
+  --phase-bg: oklch(0.976 0.009 300);
+  --phase-accent: oklch(0.47 0.185 300);
+  --phase-accent-foreground: oklch(0.99 0.012 300);
+  --phase-accent-soft: oklch(0.953 0.036 300);
+  --phase-glow: oklch(0.72 0.17 300 / 0.28);
 }
 
 :root[data-phase="night"] {
-  --phase-bg: oklch(0.985 0.008 272);
-  --phase-accent: oklch(0.48 0.16 272);
-  --phase-accent-foreground: oklch(0.99 0.01 272);
-  --phase-accent-soft: oklch(0.955 0.03 272);
-  --phase-glow: oklch(0.8 0.15 272 / 0.35);
+  --phase-bg: oklch(0.976 0.009 266);
+  --phase-accent: oklch(0.47 0.19 266);
+  --phase-accent-foreground: oklch(0.99 0.012 266);
+  --phase-accent-soft: oklch(0.953 0.036 266);
+  --phase-glow: oklch(0.72 0.17 266 / 0.28);
 }
 
 :root[data-phase="dawn"].dark {
-  --phase-bg: oklch(0.16 0.014 262);
-  --phase-accent: oklch(0.78 0.13 262);
-  --phase-accent-foreground: oklch(0.18 0.03 262);
-  --phase-accent-soft: oklch(0.26 0.05 262);
-  --phase-glow: oklch(0.65 0.18 262 / 0.3);
+  --phase-bg: oklch(0.175 0.024 330);
+  --phase-accent: oklch(0.8 0.12 330);
+  --phase-accent-foreground: oklch(0.19 0.035 330);
+  --phase-accent-soft: oklch(0.278 0.045 330);
+  --phase-glow: oklch(0.7 0.17 330 / 0.32);
 }
 
 :root[data-phase="morning"].dark {
-  --phase-bg: oklch(0.16 0.014 228);
-  --phase-accent: oklch(0.78 0.11 228);
-  --phase-accent-foreground: oklch(0.18 0.03 228);
-  --phase-accent-soft: oklch(0.26 0.05 228);
-  --phase-glow: oklch(0.65 0.18 228 / 0.3);
+  --phase-bg: oklch(0.175 0.024 240);
+  --phase-accent: oklch(0.8 0.115 240);
+  --phase-accent-foreground: oklch(0.19 0.035 240);
+  --phase-accent-soft: oklch(0.278 0.045 240);
+  --phase-glow: oklch(0.7 0.16 240 / 0.32);
 }
 
 :root[data-phase="afternoon"].dark {
-  --phase-bg: oklch(0.16 0.014 205);
-  --phase-accent: oklch(0.8 0.11 205);
-  --phase-accent-foreground: oklch(0.18 0.03 205);
-  --phase-accent-soft: oklch(0.26 0.05 205);
-  --phase-glow: oklch(0.65 0.18 205 / 0.3);
+  --phase-bg: oklch(0.175 0.022 205);
+  --phase-accent: oklch(0.82 0.105 205);
+  --phase-accent-foreground: oklch(0.19 0.032 205);
+  --phase-accent-soft: oklch(0.278 0.042 205);
+  --phase-glow: oklch(0.74 0.13 205 / 0.32);
 }
 
 :root[data-phase="evening"].dark {
-  --phase-bg: oklch(0.16 0.014 288);
-  --phase-accent: oklch(0.8 0.14 288);
-  --phase-accent-foreground: oklch(0.18 0.03 288);
-  --phase-accent-soft: oklch(0.26 0.05 288);
-  --phase-glow: oklch(0.65 0.18 288 / 0.3);
+  --phase-bg: oklch(0.175 0.026 300);
+  --phase-accent: oklch(0.8 0.13 300);
+  --phase-accent-foreground: oklch(0.19 0.038 300);
+  --phase-accent-soft: oklch(0.278 0.048 300);
+  --phase-glow: oklch(0.7 0.18 300 / 0.32);
 }
 
 :root[data-phase="night"].dark {
-  --phase-bg: oklch(0.16 0.014 272);
-  --phase-accent: oklch(0.78 0.13 272);
-  --phase-accent-foreground: oklch(0.18 0.03 272);
-  --phase-accent-soft: oklch(0.26 0.05 272);
-  --phase-glow: oklch(0.65 0.18 272 / 0.3);
+  --phase-bg: oklch(0.172 0.026 266);
+  --phase-accent: oklch(0.8 0.125 266);
+  --phase-accent-foreground: oklch(0.19 0.038 266);
+  --phase-accent-soft: oklch(0.275 0.048 266);
+  --phase-glow: oklch(0.7 0.18 266 / 0.32);
 }
 
 /* Admin ignores the phase accent: it follows light/dark only. */
@@ -231,9 +284,38 @@
   }
   body {
     @apply bg-background text-foreground;
+    /* Grey-on-grey subpixel rendering is what makes tinted dark themes look
+       muddy; antialiasing keeps the ink crisp at the lower contrast above. */
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
   html {
     @apply font-sans;
+    /* Keep the current phase accent off the extremes when it lands on
+       large flat fills -- see --phase-accent-soft. */
+    scrollbar-color: var(--border) transparent;
+  }
+  ::selection {
+    background-color: var(--phase-accent-soft);
+    color: var(--foreground);
+  }
+  /* A hairline halo under the ring so focus stays visible on both a card and
+     a coloured badge; 2px of offset keeps it clear of the control itself. */
+  :focus-visible {
+    outline-offset: 2px;
+  }
+  /* Headings carry the extra weight; tightening tracking at display sizes is
+     what separates a designed page from default browser type. */
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+    letter-spacing: -0.02em;
+  }
+  p,
+  li {
+    text-wrap: pretty;
   }
 }
 
@@ -243,9 +325,9 @@
     html.theme-ready,
     html.theme-ready :where(body, main, header, footer, section, aside, nav, article, div, [data-slot]) {
       transition:
-        background-color 0.6s ease,
-        color 0.6s ease,
-        border-color 0.6s ease;
+        background-color 0.45s cubic-bezier(0.4, 0, 0.2, 1),
+        color 0.45s cubic-bezier(0.4, 0, 0.2, 1),
+        border-color 0.45s cubic-bezier(0.4, 0, 0.2, 1);
     }
   }
 }
@@ -324,4 +406,322 @@
 }
 @keyframes panel-child-in {
   from { opacity: 0; transform: translateY(6px); }
+}
+
+/* ===========================================================================
+ * Premium surface kit (classic view)
+ *
+ * The classic page used to be flat: one canvas colour, hairline borders, flat
+ * cards. Flat reads as "unfinished" at portfolio scale, so everything below
+ * adds *depth* without adding noise:
+ *
+ *   - light comes from the top-left (edge highlight) and shadow falls down,
+ *     so every surface sits in one consistent light rig;
+ *   - elevation is a three-step ramp, never ad-hoc shadow utilities;
+ *   - texture (grid, grain, aurora) is always masked so it fades out rather
+ *     than tiling to the edge, which is what makes a pattern look cheap.
+ *
+ * Every value derives from the phase accent, so the kit re-tints itself across
+ * the five time-of-day themes instead of hard-coding one brand hue.
+ * ========================================================================= */
+
+:root {
+  /* Top edge of a raised surface catching the light. */
+  --edge-strong: oklch(1 0 0 / 1);
+  --grid-line: oklch(0.235 0.018 265 / 0.055);
+  /* Shadows carry the ink hue, never pure black: a neutral-black shadow over
+     a tinted canvas reads as dirt. */
+  --elev-1: 0 1px 2px oklch(0.235 0.05 265 / 0.05), 0 1px 3px oklch(0.235 0.05 265 / 0.04);
+  --elev-2:
+    0 2px 4px oklch(0.235 0.05 265 / 0.04), 0 8px 16px -6px oklch(0.235 0.05 265 / 0.1),
+    0 16px 32px -12px oklch(0.235 0.05 265 / 0.08);
+  --elev-3:
+    0 2px 4px oklch(0.235 0.05 265 / 0.04), 0 16px 32px -8px oklch(0.235 0.05 265 / 0.14),
+    0 40px 64px -24px oklch(0.235 0.05 265 / 0.18);
+}
+
+.dark {
+  --edge-strong: oklch(1 0 0 / 0.16);
+  --grid-line: oklch(0.98 0.015 262 / 0.06);
+  --elev-1: 0 1px 2px oklch(0 0 0 / 0.5);
+  --elev-2: 0 2px 4px oklch(0 0 0 / 0.4), 0 10px 24px -8px oklch(0 0 0 / 0.6);
+  --elev-3: 0 2px 4px oklch(0 0 0 / 0.4), 0 24px 56px -16px oklch(0 0 0 / 0.75);
+}
+
+@layer components {
+  /* --- Texture ---------------------------------------------------------- */
+
+  /* Blueprint grid, radially masked so it never reaches a hard edge. */
+  .bg-grid {
+    background-image:
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+    background-size: var(--grid-size, 64px) var(--grid-size, 64px);
+    -webkit-mask-image: var(--grid-mask, radial-gradient(ellipse 72% 60% at 50% 0%, #000 10%, transparent 100%));
+    mask-image: var(--grid-mask, radial-gradient(ellipse 72% 60% at 50% 0%, #000 10%, transparent 100%));
+  }
+
+  /* Film grain: breaks up large flat gradients that would otherwise band. */
+  .bg-grain::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    /* Behind the content: grain over live text fights the antialiasing.
+       Users of .bg-grain isolate, so -1 stays above their own background. */
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0.4;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.09'/%3E%3C/svg%3E");
+  }
+
+  /* Two drifting light pools in the phase accent. Purely decorative. */
+  .aurora {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .aurora::before,
+  .aurora::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(72px);
+  }
+  .aurora::before {
+    width: 46rem;
+    height: 34rem;
+    top: -16rem;
+    left: -12rem;
+    background: radial-gradient(circle, var(--phase-glow), transparent 68%);
+  }
+  .aurora::after {
+    width: 38rem;
+    height: 30rem;
+    top: -8rem;
+    right: -14rem;
+    opacity: 0.85;
+    background: radial-gradient(circle, var(--phase-accent-soft), transparent 70%);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .aurora::before {
+      animation: drift-a 22s ease-in-out infinite alternate;
+    }
+    .aurora::after {
+      animation: drift-b 28s ease-in-out infinite alternate;
+    }
+  }
+
+  /* --- Surfaces --------------------------------------------------------- */
+
+  /*
+   * One raised surface. ::before paints a 1px gradient *border* (a masked
+   * ring) bright at the top-left and fading away; that single highlight is
+   * what separates a card from a rectangle with a border.
+   */
+  .panel {
+    position: relative;
+    isolation: isolate;
+    border-radius: var(--radius-2xl);
+    background: color-mix(in oklab, var(--card) 88%, var(--phase-bg));
+    box-shadow: var(--elev-1);
+    transition:
+      box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 0.35s ease;
+  }
+  .panel::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    /* Above the content, not behind it: a 1px masked ring must stay visible
+       over a card's own cover image, which would otherwise cover it. */
+    z-index: 1;
+    border-radius: inherit;
+    padding: 1px;
+    pointer-events: none;
+    background: linear-gradient(150deg, var(--edge-strong), var(--border) 38%, var(--border));
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+  }
+  .panel-glass {
+    background: color-mix(in oklab, var(--card) 62%, transparent);
+    backdrop-filter: blur(16px) saturate(1.4);
+    -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  }
+
+  /* Lift + accent ring on hover. Pointer only, so touch never sticks. */
+  @media (hover: hover) {
+    .lift:hover {
+      transform: translateY(-4px);
+      box-shadow:
+        var(--elev-3),
+        0 0 0 1px color-mix(in oklab, var(--phase-accent) 22%, transparent);
+    }
+  }
+  .lift:focus-within {
+    box-shadow:
+      var(--elev-2),
+      0 0 0 1px color-mix(in oklab, var(--phase-accent) 30%, transparent);
+  }
+
+  /* A light sweep that crosses the surface once on hover. */
+  .sheen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: linear-gradient(105deg, transparent 38%, var(--edge-strong) 50%, transparent 62%);
+    background-size: 280% 100%;
+    background-position: 140% 0;
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .sheen:hover::after {
+      opacity: 0.45;
+      background-position: -40% 0;
+      transition:
+        background-position 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.3s ease;
+    }
+  }
+
+  /* --- Type ------------------------------------------------------------- */
+
+  /* Display sizes need negative tracking; at 60px the default looks loose. */
+  .display {
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    line-height: 0.98;
+  }
+  .text-gradient {
+    background-image: linear-gradient(
+      165deg,
+      var(--foreground) 10%,
+      color-mix(in oklab, var(--foreground) 62%, var(--phase-accent)) 65%,
+      var(--phase-accent) 115%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  /* Small mono caps: the cheapest way to make a layout read as "designed". */
+  .eyebrow {
+    font-family: var(--font-mono), ui-monospace, monospace;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+  }
+
+  /* --- Parts ------------------------------------------------------------ */
+
+  /* Hairline that starts at the accent and dissolves into nothing. */
+  .rule {
+    height: 1px;
+    border: 0;
+    background: linear-gradient(
+      to right,
+      color-mix(in oklab, var(--phase-accent) 55%, transparent),
+      var(--border) 18%,
+      transparent 72%
+    );
+  }
+
+  /* Proficiency meter; --fill is set inline per skill. */
+  .meter {
+    position: relative;
+    height: 0.3125rem;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 9999px;
+    background: color-mix(in oklab, var(--foreground) 10%, transparent);
+  }
+  .meter > i {
+    position: absolute;
+    inset: 0 auto 0 0;
+    display: block;
+    width: var(--fill, 0%);
+    border-radius: inherit;
+    background: linear-gradient(
+      to right,
+      color-mix(in oklab, var(--phase-accent) 55%, var(--foreground)),
+      var(--phase-accent)
+    );
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .meter > i {
+        animation: meter-fill 1s cubic-bezier(0.22, 1, 0.36, 1) both;
+        animation-timeline: view();
+        animation-range: entry 10% entry 60%;
+      }
+    }
+  }
+
+  /* Timeline spine: solid behind the entries, dissolving at both ends. */
+  .spine {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: linear-gradient(
+      to bottom,
+      transparent,
+      color-mix(in oklab, var(--phase-accent) 45%, var(--border)) 6%,
+      var(--border) 62%,
+      transparent
+    );
+  }
+}
+
+/* Per-item scroll reveal (the section-level one is `.reveal`). */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .reveal-item {
+      animation: reveal-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 45%;
+    }
+  }
+}
+
+@keyframes drift-a {
+  to {
+    transform: translate3d(8rem, 3rem, 0) scale(1.15);
+  }
+}
+@keyframes drift-b {
+  to {
+    transform: translate3d(-7rem, 4rem, 0) scale(1.1);
+  }
+}
+@keyframes meter-fill {
+  from {
+    width: 0%;
+  }
+}
+
+@media print {
+  .aurora,
+  .bg-grid,
+  .bg-grain::after {
+    display: none !important;
+  }
+  .panel {
+    box-shadow: none !important;
+    border: 1px solid #ccc;
+  }
+  .text-gradient {
+    -webkit-text-fill-color: #000;
+    color: #000 !important;
+  }
 }

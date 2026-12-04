@@ -6,6 +6,7 @@ import { Stats } from "@react-three/drei";
 import { useTourStore } from "@/store/tour-store";
 import { getSnapshot } from "@/theme/store";
 import { CameraRig } from "./camera-rig";
+import { EnvironmentMap } from "./environment/env-map";
 import { Lights } from "./environment/lights";
 import { NightStars, SkyDome } from "./environment/sky";
 import { Mansion } from "./mansion/mansion";
@@ -51,6 +52,8 @@ export function Scene() {
         <SkyDome />
         <NightStars />
         <Lights />
+        {/* Reflections for every metallic/glossy surface. Must be inside the theme provider. */}
+        <EnvironmentMap />
         <Mansion />
         <Stations />
       </Suspense>

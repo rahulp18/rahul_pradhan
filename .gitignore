@@ -43,3 +43,8 @@ next-env.d.ts
 
 # claude code (personal overrides)
 .claude/settings.local.json
+
+# Mixamo guide-model sources: large, and licensed for use rather than redistribution.
+# Re-download per assets/models/source/MIXAMO.md; the merged guide.glb is committed.
+assets/models/*.fbx
+assets/models/*.fbm/

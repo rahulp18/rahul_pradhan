@@ -1,4 +1,24 @@
-# Robot model
+# Guide model
+
+**In use: `guide.glb`** — the Mixamo "Y Bot" humanoid android. Built by `pnpm run models:guide` from the
+per-clip FBX downloads, then `pnpm run models:optimize`. Full detail, including the measured
+constants and the download list, is in [source/MIXAMO.md](source/MIXAMO.md).
+
+- 55 nodes / 52 joints, 2 skinned meshes (Alpha_Surface + Alpha_Joints), untextured:
+  the android takes its look from the environment map rather than from baked maps.
+- Stands 1.805 m; `ROBOT_SCALE = 0.99` gives a ~1.79 m guide.
+- Clips: `idle` (2.00s, loops with a 0.4 deg seam), `walk` (1.00s), `run` (0.70s), `wave` (4.73s),
+  `point` (2.77s), `talk` (10.27s). `fidget` maps to `idle` by design.
+- Measured foot speed: walk 1.91 m/s, run 5.41 m/s at `ROBOT_SCALE`
+  (timeScale 0.73 and 0.85 at the project's walk/run speeds, so neither gait is clamped).
+- Served: `public/models/guide.glb` (506,680 bytes, Meshopt).
+
+---
+
+# Robot model (superseded)
+
+Kept for reference and as a revert path; no longer referenced by `src/`.
+
 
 - **Model:** RobotExpressive
 - **Author:** Tomás Laulhé (Quaternius), modified by Don McCurdy

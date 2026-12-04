@@ -7,6 +7,7 @@ import { useTourStore } from "@/store/tour-store";
 import { STATIONS } from "../stations";
 import { useLiveTheme } from "../use-scene-theme";
 import { Feature } from "./features";
+import { Furnishings } from "./furnishings";
 import { getRoomMaterials } from "./room-materials";
 import {
   ALCOVE_INNER,
@@ -57,10 +58,11 @@ export function Alcove({ room, available }: { room: RoomDef; available: boolean 
 
     m.deep.copy(live.groundColor).multiplyScalar(0.6);
 
-    // Lifted well above the floor tone: an alcove is 5 m deep, so its contents otherwise read as
-    // dark-on-dark and the room's feature disappears entirely.
-    m.shell.color.copy(m.deep).lerp(m.tmp.copy(m.hue), 0.18 + g * 0.1).multiplyScalar(1.55);
-    m.floor.color.copy(m.deep).lerp(m.tmp.copy(m.hue), 0.12 + g * 0.14).multiplyScalar(1.2);
+    // These were lifted hard (1.55x and 1.2x) back when the rooms had no environment light and
+    // read as dark-on-dark. The env map now does that job with direction and colour, so the lift
+    // is dialled back: stacking the two is what turned the navy interior milky pale.
+    m.shell.color.copy(m.deep).lerp(m.tmp.copy(m.hue), 0.18 + g * 0.1).multiplyScalar(0.95);
+    m.floor.color.copy(m.deep).lerp(m.tmp.copy(m.hue), 0.12 + g * 0.14).multiplyScalar(0.8);
     m.fin.color.copy(m.deep).multiplyScalar(1.35);
 
     m.accent.color.copy(m.hue);
@@ -74,13 +76,19 @@ export function Alcove({ room, available }: { room: RoomDef; available: boolean 
     m.panel.emissive.copy(m.hue);
     m.panel.emissiveIntensity = (0.1 + live.starsOpacity * 0.3 + g * 0.22) * dim;
 
+    // Furniture glass: tinted by the room, and a touch more present at night.
+    m.glass.color.copy(m.deep).lerp(m.tmp.copy(m.hue), 0.45).multiplyScalar(1.4);
+    m.glass.opacity = (0.2 + live.starsOpacity * 0.12) * dim;
+
     const l = light.current;
     if (l) {
       l.color.copy(m.hue);
       // Always on, not just for the active room: every room has to be legible from the atrium.
       // These are physically-correct lights (`decay = 2`), so the useful range is watt-like, not
-      // 0-1: at 1-2 the far wall of a 5 m alcove stays black.
-      l.intensity = (7 + g * 11 + live.starsOpacity * 9) * dim;
+      // 0-1. Halved once the env map arrived, and the range pulled in to 7.5 m so each room's key
+      // light stays in its own room. It reached across the atrium before and left unmotivated
+      // pools on the floor, which the floor's reflection would now mirror back as well.
+      l.intensity = (3.5 + g * 6 + live.starsOpacity * 6) * dim;
       l.visible = true;
     }
   });
@@ -130,8 +138,10 @@ export function Alcove({ room, available }: { room: RoomDef; available: boolean 
         <primitive object={mats.panel} attach="material" />
       </mesh>
 
-      {/* The room's identity, authored in local space (local +z looks back at the atrium). */}
+      {/* The room's contents, authored in local space (local +z looks back at the atrium):
+          the furnishings that fill its depth, plus the feature that gives it its identity. */}
       <group position={station.position} rotation-y={station.facingY}>
+        <Furnishings mats={{ shell: mats.shell, accent: mats.accent, glass: mats.glass }} />
         <Feature feature={room.feature} mats={{ shell: mats.shell, accent: mats.accent }} />
       </group>
 
@@ -139,7 +149,7 @@ export function Alcove({ room, available }: { room: RoomDef; available: boolean 
       <pointLight
         ref={light}
         position={[station.position[0] * 1.08, 3.1, station.position[2] * 1.08]}
-        distance={13}
+        distance={7.5}
         decay={2}
         intensity={0}
       />

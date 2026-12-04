@@ -1,12 +1,24 @@
+import type { ReactNode } from "react";
 import { safeHref } from "@/lib/safe-href";
-import { AwardIcon, BadgeCheckIcon } from "lucide-react";
+import { ArrowUpRightIcon, AwardIcon, BadgeCheckIcon } from "lucide-react";
 import type { PublicAchievement, PublicCertification } from "@/db/public-types";
 import { formatMonth } from "@/lib/format";
 import { Markdown } from "@/components/public/markdown";
 import { ExternalLinkHint, SectionShell } from "./section-shell";
 
 const linkClass =
-  "font-medium underline decoration-border underline-offset-4 hover:text-phase-accent hover:decoration-phase-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none";
+  "group/link relative z-10 mt-3 inline-flex items-center gap-1 text-sm font-medium text-phase-accent outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:rounded-sm";
+
+function ColumnHeading({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+  return (
+    <h3 className="mb-5 flex items-center gap-3 text-sm font-semibold tracking-tight">
+      <span className="grid size-9 place-items-center rounded-xl bg-phase-accent-soft text-phase-accent ring-1 ring-phase-accent/15 ring-inset">
+        {icon}
+      </span>
+      {children}
+    </h3>
+  );
+}
 
 export function CredentialsSection({
   certifications,
@@ -17,34 +29,41 @@ export function CredentialsSection({
 }) {
   if (certifications.length === 0 && achievements.length === 0) return null;
   return (
-    <SectionShell id="credentials" eyebrow="Recognition" title="Certifications & achievements">
-      <div className="grid gap-8 md:grid-cols-2">
+    <SectionShell
+      id="credentials"
+      index="05"
+      eyebrow="Recognition"
+      title="Certifications & achievements"
+      lead="Verified credentials and the moments worth marking."
+    >
+      <div className="grid gap-10 md:grid-cols-2 md:gap-12">
         {certifications.length > 0 ? (
           <div>
-            <h3 className="mb-4 flex items-center gap-2 text-sm font-semibold tracking-tight">
-              <BadgeCheckIcon className="size-4 text-phase-accent" aria-hidden />
-              Certifications
-            </h3>
+            <ColumnHeading icon={<BadgeCheckIcon className="size-4.5" aria-hidden />}>Certifications</ColumnHeading>
             <ul className="space-y-3">
               {certifications.map((c) => (
-                <li key={c.id} className="rounded-xl border bg-card p-4">
+                <li key={c.id} className="panel lift reveal-item p-4 sm:p-5">
                   <p className="font-medium break-words">{c.name}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {c.issuer}
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    <span className="text-foreground/80">{c.issuer}</span>
                     {c.issueDate ? ` · ${formatMonth(c.issueDate)}` : ""}
                     {c.expiryDate ? ` – expires ${formatMonth(c.expiryDate)}` : ""}
                   </p>
                   {c.credentialId ? (
-                    <p className="mt-1 text-xs text-muted-foreground break-all">ID: {c.credentialId}</p>
+                    <p className="mt-2 font-mono text-xs break-all text-muted-foreground/80">ID {c.credentialId}</p>
                   ) : null}
                   {c.credentialUrl ? (
                     <a
                       href={safeHref(c.credentialUrl) ?? undefined}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className={`${linkClass} mt-2 inline-block text-sm`}
+                      className={linkClass}
                     >
                       View credential
+                      <ArrowUpRightIcon
+                        className="size-3.5 transition-transform duration-300 group-hover/link:-translate-y-0.5 group-hover/link:translate-x-0.5"
+                        aria-hidden
+                      />
                       <ExternalLinkHint />
                     </a>
                   ) : null}
@@ -53,26 +72,28 @@ export function CredentialsSection({
             </ul>
           </div>
         ) : null}
+
         {achievements.length > 0 ? (
           <div>
-            <h3 className="mb-4 flex items-center gap-2 text-sm font-semibold tracking-tight">
-              <AwardIcon className="size-4 text-phase-accent" aria-hidden />
-              Achievements
-            </h3>
+            <ColumnHeading icon={<AwardIcon className="size-4.5" aria-hidden />}>Achievements</ColumnHeading>
             <ul className="space-y-3">
               {achievements.map((a) => (
-                <li key={a.id} className="rounded-xl border bg-card p-4">
+                <li key={a.id} className="panel lift reveal-item p-4 sm:p-5">
                   <p className="font-medium break-words">{a.title}</p>
-                  {a.date ? <p className="text-sm text-muted-foreground">{formatMonth(a.date)}</p> : null}
-                  {a.description ? <Markdown className="mt-2 text-sm">{a.description}</Markdown> : null}
+                  {a.date ? <p className="eyebrow mt-1.5 text-muted-foreground">{formatMonth(a.date)}</p> : null}
+                  {a.description ? <Markdown className="mt-2 text-sm/6">{a.description}</Markdown> : null}
                   {a.url ? (
                     <a
                       href={safeHref(a.url) ?? undefined}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className={`${linkClass} mt-2 inline-block text-sm`}
+                      className={linkClass}
                     >
                       Learn more
+                      <ArrowUpRightIcon
+                        className="size-3.5 transition-transform duration-300 group-hover/link:-translate-y-0.5 group-hover/link:translate-x-0.5"
+                        aria-hidden
+                      />
                       <ExternalLinkHint />
                     </a>
                   ) : null}

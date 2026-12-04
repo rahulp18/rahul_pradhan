@@ -45,10 +45,13 @@ export function SocialLinks({
   socials,
   email,
   resumeUrl,
+  align = "center",
 }: {
   socials: Record<string, string>;
   email: string;
   resumeUrl: string | null;
+  /** "start" in the left-aligned hero, "center" in the contact panel. */
+  align?: "start" | "center";
 }) {
   const items: LinkItem[] = Object.entries(socials).map(([key, href]) => ({
     key,
@@ -70,7 +73,7 @@ export function SocialLinks({
     });
   }
   return (
-    <ul className="flex flex-wrap items-center justify-center gap-3">
+    <ul className={`flex flex-wrap items-center gap-2.5 ${align === "start" ? "justify-start" : "justify-center"}`}>
       {items.map((i) => (
         <li key={i.key}>
           <a
@@ -79,7 +82,7 @@ export function SocialLinks({
             title={i.label}
             target={i.href.startsWith("mailto:") ? undefined : "_blank"}
             rel="noopener noreferrer"
-            className="grid size-11 place-items-center rounded-full border bg-card text-muted-foreground shadow-sm outline-none transition hover:-translate-y-0.5 hover:text-foreground hover:shadow-md focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="grid size-11 place-items-center rounded-full border border-border/80 bg-card/70 text-muted-foreground shadow-[var(--elev-1)] outline-none backdrop-blur-sm transition duration-300 hover:-translate-y-1 hover:border-phase-accent/40 hover:text-phase-accent hover:shadow-[var(--elev-2)] focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             {i.icon}
           </a>

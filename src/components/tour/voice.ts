@@ -49,17 +49,44 @@ export function setVoiceEnabled(value: boolean): void {
   listeners.forEach((l) => l());
 }
 
+/**
+ * Platforms expose wildly different voice lists, and `en-IN` alone does not say whether a voice is
+ * a woman's, so we match on name too. These are the Indian-English voices shipped by Windows,
+ * macOS/iOS, Android and Chrome.
+ */
+const FEMALE_NAME = /\b(heera|neerja|kavya|aditi|ananya|veena|swara|raveena|priya|shruti|isha|sangeeta|lekha|asha|pooja|female|woman)\b/;
+const MALE_NAME = /\b(ravi|prabhat|rishi|hemant|madhur|male|man)\b/;
+/** Some platforms only mark the locale in the voice name ("Google English (India)", "Hindi"). */
+const INDIAN_NAME = /(india|indian|hindi|हिन्दी)/;
+
+/**
+ * Higher is better; negative means "never use this one". A known man's voice is ranked below every
+ * other English voice (the guide is written as a woman), then Indian locale, then a woman's name.
+ */
+function scoreVoice(v: SpeechSynthesisVoice): number {
+  const lang = v.lang.toLowerCase().replace("_", "-");
+  const name = v.name.toLowerCase();
+  const indian = lang.endsWith("-in") || INDIAN_NAME.test(name);
+  let locale: number;
+  if (lang.startsWith("en") && indian) locale = 3;
+  else if (indian) locale = 2; // hi-IN and friends: still an Indian accent reading English
+  else if (lang.startsWith("en")) locale = 1;
+  else return -1; // a non-English voice would mangle the script
+  const female = FEMALE_NAME.test(name);
+  const male = !female && MALE_NAME.test(name);
+  const quality = (name.includes("natural") || name.includes("neural") ? 2 : 0) + (v.localService ? 1 : 0);
+  return (male ? 0 : 1000) + locale * 10 + (female ? 5 : 0) + quality;
+}
+
 function pickVoice(): void {
   if (!isVoiceSupported()) return;
   const list = window.speechSynthesis.getVoices();
   if (list.length === 0) return;
-  const lang = (document.documentElement.lang || "en").toLowerCase();
-  const base = lang.split("-")[0] ?? "en";
-  const score = (v: SpeechSynthesisVoice) => {
-    const l = v.lang.toLowerCase();
-    return (l === lang ? 4 : l.startsWith(base) ? 2 : l.startsWith("en") ? 1 : 0) + (v.localService ? 1 : 0) * 0.5;
-  };
-  voice = [...list].sort((a, b) => score(b) - score(a))[0] ?? null;
+  const best = [...list]
+    .map((v) => ({ v, s: scoreVoice(v) }))
+    .sort((a, b) => b.s - a.s)
+    .find((c) => c.s >= 0);
+  voice = best?.v ?? null;
 }
 
 function bindVoices(): void {
@@ -115,12 +142,11 @@ export function speak(text: string, opts: { onEnd?: () => void } = {}): SpeakRes
   synth.cancel();
   const id = ++generation;
   const u = new SpeechSynthesisUtterance(text);
-  if (voice) {
-    u.voice = voice;
-    u.lang = voice.lang;
-  }
-  u.rate = 1;
-  u.pitch = 1;
+  if (voice) u.voice = voice;
+  // Even without a matching voice installed, the Indian locale nudges pronunciation and prosody.
+  u.lang = voice?.lang ?? "en-IN";
+  u.rate = 0.98;
+  u.pitch = 1.08; // a touch brighter, so a neutral voice still reads as the guide
   let ended = false;
   const done = () => {
     if (ended || id !== generation) return;

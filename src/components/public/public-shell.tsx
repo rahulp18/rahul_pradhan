@@ -28,19 +28,25 @@ export function PublicShell({
   children: ReactNode;
 }) {
   const name = portfolio.profile?.fullName ?? "Portfolio";
+  const items = buildNavItems(portfolio, navBase);
   return (
     <div id="top" className="flex min-h-screen flex-col bg-phase-bg">
       <a
         href="#main"
-        className="sr-only z-50 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:outline-none focus:ring-3 focus:ring-ring/50"
+        className="sr-only z-50 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:outline-none focus:ring-3 focus:ring-ring/50"
       >
         Skip to content
       </a>
-      <SiteHeader name={name} items={buildNavItems(portfolio, navBase)} navBase={navBase} />
+      <SiteHeader name={name} items={items} navBase={navBase} />
       <main id="main" className="flex-1">
         {children}
       </main>
-      <SiteFooter name={name} generatedAt={portfolio.generatedAt} />
+      <SiteFooter
+        name={name}
+        generatedAt={portfolio.generatedAt}
+        items={items}
+        tagline={portfolio.profile?.headline ?? null}
+      />
     </div>
   );
 }
