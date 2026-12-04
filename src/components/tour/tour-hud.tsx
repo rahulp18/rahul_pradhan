@@ -63,21 +63,21 @@ export function TourHud({ name }: { name: string }) {
     <>
       <div className="pointer-events-none fixed inset-x-0 top-0 z-40 flex items-start justify-between gap-3 p-4 sm:p-6">
         <div className={`pointer-events-auto flex items-center gap-1 ${chip} py-1 pr-1 pl-4`}>
-          <span className="max-w-[40vw] truncate text-sm font-semibold tracking-tight">{name}</span>
-          <Link href={current ? `/classic#${current}` : "/classic"} className={`${btn} text-muted-foreground hover:text-foreground`}>
+          <span className="max-w-[32vw] truncate text-sm font-semibold tracking-tight sm:max-w-[40vw]">{name}</span>
+          <Link href={current ? `/classic#${current}` : "/classic"} className={`${btn} whitespace-nowrap text-muted-foreground hover:text-foreground`}>
             Skip tour
             <span aria-hidden>→</span>
           </Link>
         </div>
         <div className="pointer-events-auto flex items-center gap-2">
           <VoiceToggle />
-          <ThemeSwitcher />
+          <ThemeSwitcher compact />
         </div>
       </div>
 
       <nav
         aria-label="Tour controls"
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-6 sm:pb-[max(1.5rem,env(safe-area-inset-bottom))]"
       >
         <div className={`pointer-events-auto flex items-center gap-1 p-1 ${chip}`}>
           <button
@@ -89,8 +89,8 @@ export function TourHud({ name }: { name: string }) {
           >
             <ChevronLeftIcon className="size-5" aria-hidden />
           </button>
-          <div className="min-w-24 px-1 text-center sm:min-w-36 sm:px-2">
-            <p className="text-sm font-semibold leading-tight">{label}</p>
+          <div className="min-w-0 flex-shrink px-1 text-center sm:min-w-36 sm:px-2">
+            <p className="truncate text-sm font-semibold leading-tight">{label}</p>
             <p className="text-xs leading-tight text-muted-foreground tabular-nums">{position}</p>
           </div>
           <button
@@ -102,7 +102,7 @@ export function TourHud({ name }: { name: string }) {
           >
             <ChevronRightIcon className="size-5" aria-hidden />
           </button>
-          <span aria-hidden className="mx-1 h-6 w-px bg-border" />
+          <span aria-hidden className="mx-1 hidden h-6 w-px bg-border sm:block" />
           <button
             type="button"
             aria-label="Ask the guide where to go"

@@ -19,8 +19,13 @@ export const WALK_MAX_LENGTH = 5;
 export const MAX_TRAVEL_SECONDS = 3.2;
 /** Run native speed (2.3) x max timeScale (2.0) = 4.6 m/s: the cap that keeps the run clip believable. */
 export const MAX_RUN_SPEED = 4.6;
-/** Longest camera move; the longest walk (~18 m) takes about this long. */
-export const MAX_CAMERA_SECONDS = 4;
+/**
+ * Floor for a camera move. There is deliberately NO upper clamp: `planWalk` already bounds
+ * `plan.duration` (travel is capped by MAX_TRAVEL_SECONDS / MAX_RUN_SPEED, plus ramp and turn),
+ * and any cap below that true maximum desynchronises the camera from the robot on the longest
+ * move (About <-> Contact, ~17.9 m on the track, ~4.6 s). Matching exactly is sync by construction.
+ */
+export const MIN_CAMERA_SECONDS = 1.4;
 /** Acceleration / deceleration time at each end of a walk (trapezoid velocity profile). */
 export const RAMP_SECONDS = 0.35;
 export const TURN_IN_PLACE_THRESHOLD = (100 * Math.PI) / 180;
@@ -235,8 +240,8 @@ export function cumulativeDistances(points: Vec3[]): number[] {
 
 /** Camera transition seconds for a walk: matches the robot, bounded. */
 export function cameraDurationFor(plan: WalkPlan | null): number {
-  if (!plan) return 1.4;
-  return Math.min(MAX_CAMERA_SECONDS, Math.max(1.4, plan.duration));
+  if (!plan) return MIN_CAMERA_SECONDS;
+  return Math.max(MIN_CAMERA_SECONDS, plan.duration);
 }
 
 export { ARC_RADIUS };

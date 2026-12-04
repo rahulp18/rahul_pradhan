@@ -8,7 +8,8 @@ import { useLiveTheme } from "../use-scene-theme";
 const SUN_DISTANCE = 40;
 
 /**
- * Directional sun (shadow camera sized to the arc), ambient fill and fog, all driven by the live theme.
+ * Directional sun (shadow camera sized to the mansion footprint), ambient fill and fog, all driven
+ * by the live theme.
  * Shadow cost: one 2048² PCF-soft map (cheapest soft option; Phase 11 may downgrade to 1024).
  */
 export function Lights() {
@@ -47,10 +48,10 @@ export function Lights() {
         castShadow
         shadow-mapSize-width={2048}
         shadow-mapSize-height={2048}
-        shadow-camera-left={-14}
-        shadow-camera-right={14}
-        shadow-camera-top={14}
-        shadow-camera-bottom={-14}
+        shadow-camera-left={-16}
+        shadow-camera-right={16}
+        shadow-camera-top={16}
+        shadow-camera-bottom={-16}
         shadow-camera-near={1}
         shadow-camera-far={90}
         shadow-bias={-0.0005}

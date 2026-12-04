@@ -39,9 +39,15 @@ const PHASE_ICONS: Record<Phase, LucideIcon> = {
 
 const TRIGGER_CLASS =
   "inline-flex h-9 w-40 items-center gap-2 rounded-full border border-border bg-background/70 px-3 text-sm font-medium shadow-xs backdrop-blur";
+/**
+ * `compact`: collapse to an icon-only circle below `sm`. The tour HUD shares its top row with the
+ * name chip, "Skip tour" and the voice toggle, which together overflow 320 px at full width. The
+ * trigger's `aria-label` already states the phase, so nothing is lost when the text is hidden.
+ */
+const TRIGGER_COMPACT = "w-9 justify-center px-0 sm:w-40 sm:justify-start sm:px-3";
 
 /** Compact theme control: Auto, Light, Dark, or pin a time of day. */
-export function ThemeSwitcher({ className }: { className?: string }) {
+export function ThemeSwitcher({ className, compact = false }: { className?: string; compact?: boolean }) {
   const isClient = useIsClient();
   const { preference, phase, setPreference } = usePortfolioTheme();
 
@@ -50,7 +56,7 @@ export function ThemeSwitcher({ className }: { className?: string }) {
     return (
       <span
         aria-hidden
-        className={cn(TRIGGER_CLASS, "animate-pulse text-transparent", className)}
+        className={cn(TRIGGER_CLASS, compact && TRIGGER_COMPACT, "animate-pulse text-transparent", className)}
       >
         Theme
       </span>
@@ -66,14 +72,22 @@ export function ThemeSwitcher({ className }: { className?: string }) {
         aria-label={`Theme: ${isAuto ? "Auto" : preferenceLabel(preference)}, currently ${PHASE_LABELS[phase].label}. Change theme`}
         className={cn(
           TRIGGER_CLASS,
+          compact && TRIGGER_COMPACT,
           "cursor-pointer outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-phase-accent/50 data-popup-open:bg-muted",
           className,
         )}
       >
         <Icon className="size-4 text-phase-accent" aria-hidden />
-        <span className="flex-1 truncate text-left">{PHASE_LABELS[phase].label}</span>
+        <span className={cn("flex-1 truncate text-left", compact && "hidden sm:inline")}>
+          {PHASE_LABELS[phase].label}
+        </span>
         {isAuto ? (
-          <span className="rounded-full bg-phase-accent-soft px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-phase-accent">
+          <span
+            className={cn(
+              "rounded-full bg-phase-accent-soft px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-phase-accent",
+              compact && "hidden sm:inline",
+            )}
+          >
             Auto
           </span>
         ) : null}

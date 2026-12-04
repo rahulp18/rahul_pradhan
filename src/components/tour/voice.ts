@@ -91,9 +91,16 @@ function waitForGesture(): void {
 
 let gestureArmed = false;
 
+/**
+ * Outcome of a `speak()` call, so callers can tell "it is talking, wait for `onEnd`" from
+ * "nothing will be spoken, do not wait". Waiting on a call that never speaks burns the full
+ * safety cap per line (Chrome queues `speak()` until the page has a user activation).
+ */
+export type SpeakResult = "speaking" | "queued" | "unsupported";
+
 /** Speaks `text` (cancelling anything in flight). Does nothing when voice is off or unsupported. */
-export function speak(text: string, opts: { onEnd?: () => void } = {}): void {
-  if (!isVoiceSupported() || !getVoiceEnabled() || !text) return;
+export function speak(text: string, opts: { onEnd?: () => void } = {}): SpeakResult {
+  if (!isVoiceSupported() || !getVoiceEnabled() || !text) return "unsupported";
   bindVoices();
   const synth = window.speechSynthesis;
   if (!hasActivation()) {
@@ -102,7 +109,7 @@ export function speak(text: string, opts: { onEnd?: () => void } = {}): void {
       gestureArmed = true;
       waitForGesture();
     }
-    return;
+    return "queued";
   }
   gestureArmed = false;
   synth.cancel();
@@ -126,7 +133,9 @@ export function speak(text: string, opts: { onEnd?: () => void } = {}): void {
     synth.speak(u);
   } catch {
     done();
+    return "unsupported";
   }
+  return "speaking";
 }
 
 export function cancelSpeech(): void {

@@ -18,7 +18,18 @@ const TourCanvas = dynamic(() => import("./tour-canvas").then((m) => m.TourCanva
   loading: () => null,
 });
 
-const noop = () => () => {};
+/**
+ * Notifies React once, right after mount.
+ *
+ * `useSyncExternalStore` renders `getServerSnapshot()` (false) through hydration and only re-reads
+ * when the store says it changed. A capability probe never "changes", so with a subscribe that
+ * never fires the tour stays unmounted on a fresh production load — the landing is all the visitor
+ * ever sees. One notification after mount is enough to make React re-read the real snapshot.
+ */
+function subscribeOnce(onChange: () => void): () => void {
+  const id = requestAnimationFrame(onChange);
+  return () => cancelAnimationFrame(id);
+}
 
 let webglCache: boolean | null = null;
 function detectWebGl(): boolean {
@@ -63,7 +74,7 @@ export function TourExperience({
   panels: Partial<Record<StationId, ReactNode>>;
 }) {
   // false on the server and during hydration, so the server HTML is always the landing.
-  const webgl = useSyncExternalStore(noop, detectWebGl, () => false);
+  const webgl = useSyncExternalStore(subscribeOnce, detectWebGl, () => false);
   const [failed, setFailed] = useState(false);
   const active = webgl && !failed;
 

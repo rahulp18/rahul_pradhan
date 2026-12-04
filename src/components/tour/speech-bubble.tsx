@@ -26,7 +26,15 @@ import { chipsFor, type Chip } from "@/three/robot/guide-options";
 import { speechBubbleAnchor } from "@/three/robot/robot-pose";
 import { STATIONS } from "@/three/stations";
 import { STATION_ORDER, type StationAvailability } from "@/store/tour-logic";
-import { cancelSpeech, getVoiceEnabled, getVoiceEnabledServer, SPEECH_SAFETY_CAP_MS, speak, subscribeVoice } from "./voice";
+import {
+  cancelSpeech,
+  getVoiceEnabled,
+  getVoiceEnabledServer,
+  isVoiceSupported,
+  SPEECH_SAFETY_CAP_MS,
+  speak,
+  subscribeVoice,
+} from "./voice";
 import { autoAdvanceDelay, buildRevealTimes, revealedCount, toGraphemes } from "@/three/robot/typewriter";
 
 const reducedQuery = "(prefers-reduced-motion: reduce)";
@@ -173,28 +181,44 @@ function BubbleFrame({
 }
 
 /**
- * Optional narration for the text now showing. `spoken` is true once speech has finished. Cancels on text
- * change, unmount (leaving talking/asking, any GO_TO), toggle-off, and tab hide.
+ * Optional narration for the text now showing. Cancels on text change, unmount (leaving
+ * talking/asking, any GO_TO), toggle-off, and tab hide.
+ *
+ * `narrating` is the important one: it is true only while speech is actually in flight. When
+ * `speak()` reports `"queued"` (Chrome holds `speak()` until the page has a user activation) or
+ * `"unsupported"`, `end` will never fire, so the caller must NOT wait on it.
  */
-function useNarration(textKey: string, text: string): { voiceOn: boolean; spoken: boolean } {
-  const voiceOn = useSyncExternalStore(subscribeVoice, getVoiceEnabled, getVoiceEnabledServer);
+function useNarration(
+  textKey: string,
+  text: string,
+): { voiceOn: boolean; narrating: React.RefObject<boolean>; spoken: boolean } {
+  const supported = useSyncExternalStore(subscribeVoice, isVoiceSupported, getVoiceEnabledServer);
+  const stored = useSyncExternalStore(subscribeVoice, getVoiceEnabled, getVoiceEnabledServer);
+  const voiceOn = supported && stored;
   const [spokenKey, setSpokenKey] = useState<string | null>(null);
+  // A ref, not state: `speak()` reports synchronously, and this effect is declared before the
+  // auto-advance one, so the flag is already correct when that effect reads it on the same change.
+  const narrating = useRef(false);
 
   useEffect(() => {
-    if (!voiceOn) return;
+    if (!voiceOn) {
+      narrating.current = false;
+      return;
+    }
     cancelSpeech();
-    speak(text, { onEnd: () => setSpokenKey(textKey) });
+    narrating.current = speak(text, { onEnd: () => setSpokenKey(textKey) }) === "speaking";
     const onHide = () => {
       if (document.visibilityState === "hidden") cancelSpeech();
     };
     document.addEventListener("visibilitychange", onHide);
     return () => {
       document.removeEventListener("visibilitychange", onHide);
+      narrating.current = false;
       cancelSpeech();
     };
   }, [voiceOn, textKey, text]);
 
-  return { voiceOn, spoken: spokenKey === textKey };
+  return { voiceOn, narrating, spoken: spokenKey === textKey };
 }
 
 function BubbleBody({
@@ -213,7 +237,7 @@ function BubbleBody({
   const [held, setHeld] = useState(false);
   const typing = doneKey !== lineKey;
   const total = useMemo(() => toGraphemes(text).length, [text]);
-  const { voiceOn, spoken } = useNarration(lineKey, text);
+  const { voiceOn, narrating, spoken } = useNarration(lineKey, text);
 
   // Tell the head-bob whether text is still being typed.
   useEffect(() => {
@@ -226,12 +250,14 @@ function BubbleBody({
   }, []);
 
   // Auto-advance after the line is fully shown; paused while hovered, focused, or the tab is hidden.
-  // Voice on: also wait for speech to end (+600 ms), with a 15 s safety cap in case `end` never fires.
+  // Voice on and actually speaking: wait for `end`, then a short beat, with a 15 s safety cap in case
+  // `end` never fires. If speech was only queued (no user activation yet) or is unsupported, fall back
+  // to the reading-time delay: waiting on an `end` that can never arrive would stall every line.
   useEffect(() => {
     if (typing || held) return;
     let timer = 0;
     const base = autoAdvanceDelay(total);
-    const delay = !voiceOn ? base : spoken ? Math.max(base, 600) : Math.max(base, SPEECH_SAFETY_CAP_MS);
+    const delay = !voiceOn || !narrating.current ? base : spoken ? 600 : Math.max(base, SPEECH_SAFETY_CAP_MS);
     const arm = () => {
       window.clearTimeout(timer);
       if (document.visibilityState === "hidden") return;
@@ -243,7 +269,7 @@ function BubbleBody({
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", arm);
     };
-  }, [typing, held, total, advance, lineKey, voiceOn, spoken]);
+  }, [typing, held, total, advance, lineKey, voiceOn, narrating, spoken]);
 
   const onContinue = () => {
     if (typing) skipFn.current?.();

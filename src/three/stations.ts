@@ -70,10 +70,14 @@ export const STATIONS: Record<StationId, StationDef> = Object.fromEntries(
 
 export type CameraPose = { position: Vec3; lookAt: Vec3 };
 
-/** Overview pose showing the whole arc. */
+/**
+ * Overview pose: standing in the entrance foyer, inside the glass and below the ceiling, looking
+ * across the atrium at the gallery. It has to sit under `CEILING_HEIGHT` and inside `GLASS_RADIUS`
+ * (see `mansion/layout.ts`), or the shot is taken from above the roof.
+ */
 export const HOME_CAMERA: CameraPose = {
-  position: [0, 7.5, 17],
-  lookAt: [0, 1, -5],
+  position: [0, 4.5, 12.8],
+  lookAt: [0, 1.1, -2.6],
 };
 
 export function getStationCameraPose(id: StationId): CameraPose {

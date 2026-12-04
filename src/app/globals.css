@@ -137,83 +137,83 @@
 }
 
 :root[data-phase="dawn"] {
-  --phase-bg: oklch(0.985 0.008 15);
-  --phase-accent: oklch(0.5 0.17 15);
-  --phase-accent-foreground: oklch(0.99 0.01 15);
-  --phase-accent-soft: oklch(0.955 0.03 15);
-  --phase-glow: oklch(0.8 0.15 15 / 0.35);
+  --phase-bg: oklch(0.985 0.008 262);
+  --phase-accent: oklch(0.5 0.17 262);
+  --phase-accent-foreground: oklch(0.99 0.01 262);
+  --phase-accent-soft: oklch(0.955 0.03 262);
+  --phase-glow: oklch(0.8 0.15 262 / 0.35);
 }
 
 :root[data-phase="morning"] {
-  --phase-bg: oklch(0.985 0.008 235);
-  --phase-accent: oklch(0.48 0.13 240);
-  --phase-accent-foreground: oklch(0.99 0.01 240);
-  --phase-accent-soft: oklch(0.955 0.03 235);
-  --phase-glow: oklch(0.8 0.15 235 / 0.35);
+  --phase-bg: oklch(0.985 0.008 228);
+  --phase-accent: oklch(0.48 0.13 228);
+  --phase-accent-foreground: oklch(0.99 0.01 228);
+  --phase-accent-soft: oklch(0.955 0.03 228);
+  --phase-glow: oklch(0.8 0.15 228 / 0.35);
 }
 
 :root[data-phase="afternoon"] {
-  --phase-bg: oklch(0.985 0.008 190);
-  --phase-accent: oklch(0.46 0.1 195);
-  --phase-accent-foreground: oklch(0.99 0.01 195);
-  --phase-accent-soft: oklch(0.955 0.03 190);
-  --phase-glow: oklch(0.8 0.15 190 / 0.35);
+  --phase-bg: oklch(0.985 0.008 205);
+  --phase-accent: oklch(0.46 0.1 205);
+  --phase-accent-foreground: oklch(0.99 0.01 205);
+  --phase-accent-soft: oklch(0.955 0.03 205);
+  --phase-glow: oklch(0.8 0.15 205 / 0.35);
 }
 
 :root[data-phase="evening"] {
-  --phase-bg: oklch(0.985 0.008 45);
-  --phase-accent: oklch(0.5 0.15 45);
-  --phase-accent-foreground: oklch(0.99 0.01 45);
-  --phase-accent-soft: oklch(0.955 0.03 45);
-  --phase-glow: oklch(0.8 0.15 45 / 0.35);
+  --phase-bg: oklch(0.985 0.008 288);
+  --phase-accent: oklch(0.5 0.15 288);
+  --phase-accent-foreground: oklch(0.99 0.01 288);
+  --phase-accent-soft: oklch(0.955 0.03 288);
+  --phase-glow: oklch(0.8 0.15 288 / 0.35);
 }
 
 :root[data-phase="night"] {
-  --phase-bg: oklch(0.985 0.008 275);
-  --phase-accent: oklch(0.48 0.16 275);
-  --phase-accent-foreground: oklch(0.99 0.01 275);
-  --phase-accent-soft: oklch(0.955 0.03 275);
-  --phase-glow: oklch(0.8 0.15 275 / 0.35);
+  --phase-bg: oklch(0.985 0.008 272);
+  --phase-accent: oklch(0.48 0.16 272);
+  --phase-accent-foreground: oklch(0.99 0.01 272);
+  --phase-accent-soft: oklch(0.955 0.03 272);
+  --phase-glow: oklch(0.8 0.15 272 / 0.35);
 }
 
 :root[data-phase="dawn"].dark {
-  --phase-bg: oklch(0.16 0.014 15);
-  --phase-accent: oklch(0.78 0.13 15);
-  --phase-accent-foreground: oklch(0.18 0.03 15);
-  --phase-accent-soft: oklch(0.26 0.05 15);
-  --phase-glow: oklch(0.65 0.18 15 / 0.3);
+  --phase-bg: oklch(0.16 0.014 262);
+  --phase-accent: oklch(0.78 0.13 262);
+  --phase-accent-foreground: oklch(0.18 0.03 262);
+  --phase-accent-soft: oklch(0.26 0.05 262);
+  --phase-glow: oklch(0.65 0.18 262 / 0.3);
 }
 
 :root[data-phase="morning"].dark {
-  --phase-bg: oklch(0.16 0.014 235);
-  --phase-accent: oklch(0.78 0.11 235);
-  --phase-accent-foreground: oklch(0.18 0.03 235);
-  --phase-accent-soft: oklch(0.26 0.05 235);
-  --phase-glow: oklch(0.65 0.18 235 / 0.3);
+  --phase-bg: oklch(0.16 0.014 228);
+  --phase-accent: oklch(0.78 0.11 228);
+  --phase-accent-foreground: oklch(0.18 0.03 228);
+  --phase-accent-soft: oklch(0.26 0.05 228);
+  --phase-glow: oklch(0.65 0.18 228 / 0.3);
 }
 
 :root[data-phase="afternoon"].dark {
-  --phase-bg: oklch(0.16 0.014 190);
-  --phase-accent: oklch(0.8 0.11 190);
-  --phase-accent-foreground: oklch(0.18 0.03 190);
-  --phase-accent-soft: oklch(0.26 0.05 190);
-  --phase-glow: oklch(0.65 0.18 190 / 0.3);
+  --phase-bg: oklch(0.16 0.014 205);
+  --phase-accent: oklch(0.8 0.11 205);
+  --phase-accent-foreground: oklch(0.18 0.03 205);
+  --phase-accent-soft: oklch(0.26 0.05 205);
+  --phase-glow: oklch(0.65 0.18 205 / 0.3);
 }
 
 :root[data-phase="evening"].dark {
-  --phase-bg: oklch(0.16 0.014 45);
-  --phase-accent: oklch(0.8 0.14 55);
-  --phase-accent-foreground: oklch(0.18 0.03 45);
-  --phase-accent-soft: oklch(0.26 0.05 45);
-  --phase-glow: oklch(0.65 0.18 45 / 0.3);
+  --phase-bg: oklch(0.16 0.014 288);
+  --phase-accent: oklch(0.8 0.14 288);
+  --phase-accent-foreground: oklch(0.18 0.03 288);
+  --phase-accent-soft: oklch(0.26 0.05 288);
+  --phase-glow: oklch(0.65 0.18 288 / 0.3);
 }
 
 :root[data-phase="night"].dark {
-  --phase-bg: oklch(0.16 0.014 275);
-  --phase-accent: oklch(0.78 0.13 275);
-  --phase-accent-foreground: oklch(0.18 0.03 275);
-  --phase-accent-soft: oklch(0.26 0.05 275);
-  --phase-glow: oklch(0.65 0.18 275 / 0.3);
+  --phase-bg: oklch(0.16 0.014 272);
+  --phase-accent: oklch(0.78 0.13 272);
+  --phase-accent-foreground: oklch(0.18 0.03 272);
+  --phase-accent-soft: oklch(0.26 0.05 272);
+  --phase-glow: oklch(0.65 0.18 272 / 0.3);
 }
 
 /* Admin ignores the phase accent: it follows light/dark only. */

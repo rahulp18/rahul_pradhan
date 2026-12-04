@@ -6,9 +6,9 @@ import { Stats } from "@react-three/drei";
 import { useTourStore } from "@/store/tour-store";
 import { getSnapshot } from "@/theme/store";
 import { CameraRig } from "./camera-rig";
-import { Ground } from "./environment/ground";
 import { Lights } from "./environment/lights";
 import { NightStars, SkyDome } from "./environment/sky";
+import { Mansion } from "./mansion/mansion";
 import { RobotDebug } from "./robot/robot-debug";
 import { RobotGuide } from "./robot/robot-guide";
 import { Stations } from "./stations/stations";
@@ -51,7 +51,7 @@ export function Scene() {
         <SkyDome />
         <NightStars />
         <Lights />
-        <Ground />
+        <Mansion />
         <Stations />
       </Suspense>
       <RobotGuide />

@@ -94,3 +94,14 @@ Each phase builds on the previous one. Finish and verify a phase before starting
 - OAuth callback URLs for production domain
 - Custom domain, analytics, error monitoring
 - Final end-to-end check: admin edit → live site update
+
+## Phase 13: Futuristic Mansion Environment (owner request, 2026-12-04)
+Replaces the open station arc with an interior. Built on the existing robot, store, panels and CMS -
+nothing from Phases 1-10 was rebuilt, and no dependencies were added.
+- Rotunda plan in `src/three/mansion/`: atrium, ring corridor (the robot's existing walk track),
+  six alcove rooms, curved back wall, glass facade across the entrance, ceiling with an oculus
+- Per-room identity: name, hue (electric-blue -> violet sweep) and its own feature geometry
+  (`niche`, `timeline`, `archive`, `plinths`, `workbench`, `garden`)
+- Third-person camera that trails the robot while it walks, then settles into the station pose
+- Time-of-day theme kept; all five phases retuned into the navy/violet band
+- Removed: `src/three/environment/ground.tsx` (the mansion owns the floor)

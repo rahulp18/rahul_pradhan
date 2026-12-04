@@ -5,12 +5,13 @@ import { useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import { Color, MathUtils, type Mesh, type MeshBasicMaterial, type MeshStandardMaterial } from "three";
 import { useTourStore } from "@/store/tour-store";
+import { ROOMS } from "../mansion/layout";
 import type { StationDef } from "../stations";
 import { labelPortal } from "../label-portal";
 import { useLiveTheme } from "../use-scene-theme";
 
-const PEDESTAL_RADIUS = 0.95;
-const PEDESTAL_HEIGHT = 0.7;
+const PEDESTAL_RADIUS = 1.15;
+const PEDESTAL_HEIGHT = 0.42;
 
 function prefersReducedMotion(): boolean {
   return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -47,8 +48,10 @@ export function Station({ def, available }: { def: StationDef; available: boolea
     };
   }, []);
 
-  // Tint per station, derived from the accent index (no hex literals).
-  const tint = useMemo(() => new Color().setHSL(def.accentIndex / 6, 0.55, 0.62), [def.accentIndex]);
+  // Tint per station: the room's own hue, so the dais matches its alcove. All six hues sit in the
+  // electric-blue -> violet band defined in `mansion/layout.ts` (no hex literals).
+  const room = ROOMS[def.id];
+  const tint = useMemo(() => new Color().setHSL(room.hue / 360, 0.62, 0.58), [room.hue]);
 
   useFrame(({ clock }, dt) => {
     const target = activeRef.current ? 1 : hoverRef.current ? 0.45 : 0;
@@ -117,7 +120,7 @@ export function Station({ def, available }: { def: StationDef; available: boolea
       </mesh>
 
       <Html
-        position={[0, PEDESTAL_HEIGHT + 1.15, 0]}
+        position={[0, PEDESTAL_HEIGHT + 1.35, 0]}
         center
         portal={labelPortal as React.RefObject<HTMLElement>}
         zIndexRange={[10, 0]}
@@ -129,7 +132,7 @@ export function Station({ def, available }: { def: StationDef; available: boolea
             available ? "bg-background/90 text-foreground" : "bg-background/70 text-muted-foreground opacity-60"
           } ${active ? "scale-110 border-phase-accent" : "scale-100 border-border"}`}
         >
-          {def.label}
+          {room.roomName}
         </div>
       </Html>
     </group>
