@@ -45,6 +45,11 @@ export type TourState = {
   robotReady: boolean;
   /** True while the speech bubble's typewriter is still revealing a line. */
   speechTyping: boolean;
+  /** Last station the robot arrived at (drives the "Continue: ..." chip). */
+  lastVisited: StationId | null;
+  panelCollapsed: boolean;
+  /** Set by a chip click; the panel consumes it (moves focus to its heading) when it opens. */
+  focusPanelOnOpen: boolean;
 };
 
 export type TourActions = {
@@ -53,7 +58,11 @@ export type TourActions = {
   setRobotReady: () => void;
   setAvailable: (available: StationAvailability) => void;
   setGuideScript: (guide: { station: StationId; title: string; lines: string[] }[]) => void;
-  goToStation: (id: StationId) => void;
+  goToStation: (id: StationId, opts?: { focusPanel?: boolean }) => void;
+  askGuide: () => void;
+  dismissQuestion: () => void;
+  setPanelCollapsed: (value: boolean) => void;
+  clearFocusPanel: () => void;
   goToOverview: () => void;
   next: () => void;
   prev: () => void;
@@ -133,6 +142,9 @@ export const useTourStore = create<Store>()((set, get) => {
     sceneRendered: false,
     robotReady: false,
     speechTyping: false,
+    lastVisited: null,
+    panelCollapsed: false,
+    focusPanelOnOpen: false,
 
     setReady: () => {
       set({ sceneRendered: true });
@@ -160,10 +172,20 @@ export const useTourStore = create<Store>()((set, get) => {
       }
       set({ script });
     },
-    goToStation: (id) => {
+    goToStation: (id, opts) => {
       const s = get();
       if (s.status === "loading" || !s.available[id] || s.currentStation === id) return;
       navigate(id);
+      set({ panelCollapsed: false, focusPanelOnOpen: opts?.focusPanel === true });
+    },
+    askGuide: () => {
+      if (get().status === "loading") return;
+      get().dispatchGuide({ type: "ASK" });
+    },
+    dismissQuestion: () => get().dispatchGuide({ type: "DISMISS" }),
+    setPanelCollapsed: (panelCollapsed) => set({ panelCollapsed }),
+    clearFocusPanel: () => {
+      if (get().focusPanelOnOpen) set({ focusPanelOnOpen: false });
     },
     goToOverview: () => {
       const s = get();
@@ -186,7 +208,10 @@ export const useTourStore = create<Store>()((set, get) => {
     dispatchGuide: (event) => {
       const s = get();
       const guide = transition(s.guide, event, ctx);
-      if (guide !== s.guide) set({ guide });
+      if (guide === s.guide) return;
+      // Arriving at a station (walking -> arriving) records it for the "Continue" chip.
+      if (event.type === "ARRIVED" && guide.location !== "home") set({ guide, lastVisited: guide.location });
+      else set({ guide });
     },
     setSpeechTyping: (speechTyping) => {
       if (get().speechTyping !== speechTyping) set({ speechTyping });
@@ -203,6 +228,9 @@ export const useTourStore = create<Store>()((set, get) => {
         sceneRendered: false,
         robotReady: false,
         speechTyping: false,
+        lastVisited: null,
+        panelCollapsed: false,
+        focusPanelOnOpen: false,
       });
     },
   };
@@ -217,3 +245,10 @@ export const selectGuideLocation = (s: Store) => s.guide.location;
 export const selectGuideLine = (s: Store) => s.guide.lineIndex;
 export const selectScript = (s: Store) => s.script;
 export const selectSpeechTyping = (s: Store) => s.speechTyping;
+export const selectLastVisited = (s: Store) => s.lastVisited;
+export const selectPanelCollapsed = (s: Store) => s.panelCollapsed;
+/** The station whose panel may show: camera and robot have both arrived. */
+export const selectPanelStation = (s: Store): StationId | null =>
+  s.currentStation !== null && !s.isTransitioning && s.guide.location === s.currentStation
+    ? s.currentStation
+    : null;

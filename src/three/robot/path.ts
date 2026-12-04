@@ -17,8 +17,10 @@ export type Target = "home" | StationId;
 export const WALK_SPEED = 1.4;
 export const WALK_MAX_LENGTH = 5;
 export const MAX_TRAVEL_SECONDS = 3.2;
-/** Run native speed (2.3) x max timeScale (1.8) ~ 4.1 m/s: the cap that keeps the run clip believable. */
-export const MAX_RUN_SPEED = 4.1;
+/** Run native speed (2.3) x max timeScale (2.0) = 4.6 m/s: the cap that keeps the run clip believable. */
+export const MAX_RUN_SPEED = 4.6;
+/** Longest camera move; the longest walk (~18 m) takes about this long. */
+export const MAX_CAMERA_SECONDS = 4;
 /** Acceleration / deceleration time at each end of a walk (trapezoid velocity profile). */
 export const RAMP_SECONDS = 0.35;
 export const TURN_IN_PLACE_THRESHOLD = (100 * Math.PI) / 180;
@@ -234,7 +236,7 @@ export function cumulativeDistances(points: Vec3[]): number[] {
 /** Camera transition seconds for a walk: matches the robot, bounded. */
 export function cameraDurationFor(plan: WalkPlan | null): number {
   if (!plan) return 1.4;
-  return Math.min(5.5, Math.max(1.4, plan.duration));
+  return Math.min(MAX_CAMERA_SECONDS, Math.max(1.4, plan.duration));
 }
 
 export { ARC_RADIUS };

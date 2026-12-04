@@ -2,11 +2,18 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
-import { ChevronLeftIcon, ChevronRightIcon, CompassIcon } from "lucide-react";
+import { ChevronLeftIcon, ChevronRightIcon, CompassIcon, MessageCircleQuestionIcon } from "lucide-react";
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { stationNumber, stepStation, STATION_ORDER } from "@/store/tour-logic";
-import { selectAvailable, selectCurrentStation, selectStatus, useTourStore } from "@/store/tour-store";
+import {
+  selectAvailable,
+  selectCurrentStation,
+  selectGuideMode,
+  selectStatus,
+  useTourStore,
+} from "@/store/tour-store";
 import { STATIONS } from "@/three/stations";
+import { VoiceToggle } from "./voice-toggle";
 
 const chip =
   "rounded-full border bg-background/85 shadow-md backdrop-blur-md";
@@ -25,6 +32,7 @@ export function TourHud({ name }: { name: string }) {
   const current = useTourStore(selectCurrentStation);
   const status = useTourStore(selectStatus);
   const available = useTourStore(selectAvailable);
+  const mode = useTourStore(selectGuideMode);
   const ready = status !== "loading";
 
   useEffect(() => {
@@ -36,8 +44,9 @@ export function TourHud({ name }: { name: string }) {
       if (e.key === "ArrowRight") s.next();
       else if (e.key === "ArrowLeft") s.prev();
       else if (e.key === "Escape") {
-        // First Esc ends the speech and stays at the station; the next goes to the overview.
+        // One press does exactly one thing: end the speech, or dismiss the question, or go to the overview.
         if (s.guide.mode === "talking") s.dispatchGuide({ type: "SKIP" });
+        else if (s.guide.mode === "asking") s.dismissQuestion();
         else s.goToOverview();
       }
     };
@@ -55,12 +64,13 @@ export function TourHud({ name }: { name: string }) {
       <div className="pointer-events-none fixed inset-x-0 top-0 z-40 flex items-start justify-between gap-3 p-4 sm:p-6">
         <div className={`pointer-events-auto flex items-center gap-1 ${chip} py-1 pr-1 pl-4`}>
           <span className="max-w-[40vw] truncate text-sm font-semibold tracking-tight">{name}</span>
-          <Link href="/classic" className={`${btn} text-muted-foreground hover:text-foreground`}>
+          <Link href={current ? `/classic#${current}` : "/classic"} className={`${btn} text-muted-foreground hover:text-foreground`}>
             Skip tour
             <span aria-hidden>→</span>
           </Link>
         </div>
-        <div className="pointer-events-auto">
+        <div className="pointer-events-auto flex items-center gap-2">
+          <VoiceToggle />
           <ThemeSwitcher />
         </div>
       </div>
@@ -79,7 +89,7 @@ export function TourHud({ name }: { name: string }) {
           >
             <ChevronLeftIcon className="size-5" aria-hidden />
           </button>
-          <div className="min-w-36 px-2 text-center">
+          <div className="min-w-24 px-1 text-center sm:min-w-36 sm:px-2">
             <p className="text-sm font-semibold leading-tight">{label}</p>
             <p className="text-xs leading-tight text-muted-foreground tabular-nums">{position}</p>
           </div>
@@ -93,6 +103,21 @@ export function TourHud({ name }: { name: string }) {
             <ChevronRightIcon className="size-5" aria-hidden />
           </button>
           <span aria-hidden className="mx-1 h-6 w-px bg-border" />
+          <button
+            type="button"
+            aria-label="Ask the guide where to go"
+            disabled={!ready || (mode !== "idle" && mode !== "asking")}
+            onClick={() => {
+              const s = useTourStore.getState();
+              if (s.guide.mode === "asking") {
+                // Already asking: move focus to the first chip.
+                document.querySelector<HTMLElement>('[role="group"][aria-label="Where to go"] button')?.focus();
+              } else s.askGuide();
+            }}
+            className={btn}
+          >
+            <MessageCircleQuestionIcon className="size-4" aria-hidden />
+          </button>
           <button
             type="button"
             aria-label="Back to overview"

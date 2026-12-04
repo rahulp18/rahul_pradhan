@@ -2,9 +2,12 @@
 
 import { Component, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import dynamic from "next/dynamic";
+import { StationPanel } from "@/components/tour/station-panel";
+import { useTourUrl } from "@/components/tour/use-tour-url";
 import { SpeechBubble } from "@/components/tour/speech-bubble";
 import { TourHud } from "@/components/tour/tour-hud";
 import { useTourStore } from "@/store/tour-store";
+import type { StationId } from "@/store/tour-logic";
 import { LoadingScreen } from "./loading-screen";
 import { labelPortal } from "./label-portal";
 import type { TourData } from "./tour-data";
@@ -51,7 +54,14 @@ class CanvasBoundary extends Component<{ onError: () => void; children: ReactNod
   }
 }
 
-export function TourExperience({ data }: { data: TourData }) {
+export function TourExperience({
+  data,
+  panels,
+}: {
+  data: TourData;
+  /** Server-rendered station content, one entry per available station. */
+  panels: Partial<Record<StationId, ReactNode>>;
+}) {
   // false on the server and during hydration, so the server HTML is always the landing.
   const webgl = useSyncExternalStore(noop, detectWebGl, () => false);
   const [failed, setFailed] = useState(false);
@@ -82,6 +92,9 @@ export function TourExperience({ data }: { data: TourData }) {
     };
   }, [active, data.available, data.guide]);
 
+  // After the effect above (it resets the store and sets availability first).
+  useTourUrl(active);
+
   if (!active) return null;
 
   return (
@@ -99,7 +112,9 @@ export function TourExperience({ data }: { data: TourData }) {
       {/* After the overlay in DOM order and with a higher z-index: "Skip tour" is never covered. */}
       <TourHud name={data.fullName} />
       {/* After the HUD in DOM order: Tab reaches it after the HUD controls. Positioned from the canvas. */}
-      <SpeechBubble />
+      <SpeechBubble fullName={data.fullName} />
+      {/* After the bubble in DOM order: Tab goes HUD -> bubble -> panel. */}
+      <StationPanel panels={panels} />
     </div>
   );
 }

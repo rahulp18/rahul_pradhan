@@ -40,7 +40,8 @@ export function useGuideBrain(anim: AnimationApi): void {
     const scheduleFidget = () => {
       if (reduced || !anim.canGesture("fidget")) return;
       later(() => {
-        if (useTourStore.getState().guide.mode !== "idle") return;
+        const m = useTourStore.getState().guide.mode;
+        if (m !== "idle" && m !== "asking") return;
         anim.play("fidget", { loop: false, restart: true });
         // The "finished" listener returns to idle; keep the chain going for the next fidget.
         scheduleFidget();
@@ -53,6 +54,7 @@ export function useGuideBrain(anim: AnimationApi): void {
       clearTimers();
       switch (next) {
         case "idle":
+        case "asking":
           anim.play("idle");
           scheduleFidget();
           break;
@@ -80,6 +82,10 @@ export function useGuideBrain(anim: AnimationApi): void {
           break;
         case "walking":
           break;
+        default: {
+          const unreachable: never = next;
+          return unreachable;
+        }
       }
     };
 
@@ -87,7 +93,7 @@ export function useGuideBrain(anim: AnimationApi): void {
       const current = useTourStore.getState().guide.mode;
       if (clip === "wave" && current === "greeting") dispatch({ type: "GREET_DONE" });
       else if (clip === "point" && current === "arriving") dispatch({ type: "GESTURE_DONE" });
-      else if (clip === "fidget" && current === "idle") anim.play("idle");
+      else if (clip === "fidget" && (current === "idle" || current === "asking")) anim.play("idle");
     });
 
     enter(useTourStore.getState().guide.mode);

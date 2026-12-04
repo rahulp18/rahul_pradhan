@@ -8,16 +8,25 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type ReactNode,
 } from "react";
+import Link from "next/link";
 import { CheckIcon, ChevronRightIcon } from "lucide-react";
 import {
+  selectAvailable,
   selectGuideLine,
   selectGuideLocation,
   selectGuideMode,
+  selectLastVisited,
   selectScript,
   useTourStore,
 } from "@/store/tour-store";
+import { firstNameOf, questionFor } from "@/three/robot/guide-copy";
+import { chipsFor, type Chip } from "@/three/robot/guide-options";
 import { speechBubbleAnchor } from "@/three/robot/robot-pose";
+import { STATIONS } from "@/three/stations";
+import { STATION_ORDER, type StationAvailability } from "@/store/tour-logic";
+import { cancelSpeech, getVoiceEnabled, getVoiceEnabledServer, SPEECH_SAFETY_CAP_MS, speak, subscribeVoice } from "./voice";
 import { autoAdvanceDelay, buildRevealTimes, revealedCount, toGraphemes } from "@/three/robot/typewriter";
 
 const reducedQuery = "(prefers-reduced-motion: reduce)";
@@ -36,53 +45,74 @@ const getReduced = () => window.matchMedia(reducedQuery).matches;
  * each whole line; the animated text is aria-hidden. The Continue button stays mounted across lines so keyboard
  * focus is not lost.
  */
-export function SpeechBubble() {
+export function SpeechBubble({ fullName }: { fullName: string }) {
   const mode = useTourStore(selectGuideMode);
   const location = useTourStore(selectGuideLocation);
   const lineIndex = useTourStore(selectGuideLine);
   const script = useTourStore(selectScript);
+  const available = useTourStore(selectAvailable);
+  const lastVisited = useTourStore(selectLastVisited);
 
   const talking = mode === "talking" && location !== "home";
   const station = location === "home" ? null : script[location];
-  const text = talking && station ? (station.lines[lineIndex] ?? "") : "";
+  const line = talking && station ? (station.lines[lineIndex] ?? "") : "";
+
+  const asking = mode === "asking";
+  const labels = LABELS;
+  const options = asking ? chipsFor({ location }, lastVisited, available, labels) : null;
+  const question = options ? questionFor(options.question, firstNameOf(fullName)) : "";
+  const announce = line || question;
 
   return (
     <>
       <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
-        {text}
+        {announce}
       </p>
-      {text && station ? (
+      {line && station ? (
         <BubbleBody
           lineKey={`${location}-${lineIndex}`}
           title={station.title}
-          text={text}
+          text={line}
           isLast={lineIndex >= station.lines.length - 1}
+        />
+      ) : null}
+      {options ? (
+        <AskBody
+          // A new question (different place/kind) remounts: typing restarts and "Pick another" collapses.
+          key={`${location}-${options.question}`}
+          title={station ? station.title : "Your guide"}
+          text={question}
+          chips={options.chips}
+          extra={options.extra}
+          atHome={location === "home"}
+          available={available}
         />
       ) : null}
     </>
   );
 }
 
-function BubbleBody({
-  lineKey,
-  title,
-  text,
-  isLast,
+const LABELS = Object.fromEntries(STATION_ORDER.map((id) => [id, STATIONS[id].label])) as Record<
+  (typeof STATION_ORDER)[number],
+  string
+>;
+
+/**
+ * Positioned wrapper shared by both bubble kinds: registers itself for the canvas to position, tracks its size,
+ * and hands focus to a HUD control if it closes while focus is inside it.
+ */
+function BubbleFrame({
+  wide,
+  onHold,
+  children,
 }: {
-  lineKey: string;
-  title: string;
-  text: string;
-  isLast: boolean;
+  wide: boolean;
+  onHold: (held: boolean) => void;
+  children: ReactNode;
 }) {
   const observer = useRef<ResizeObserver | null>(null);
   const root = useRef<HTMLDivElement | null>(null);
-  const skipFn = useRef<(() => void) | null>(null);
-  const [doneKey, setDoneKey] = useState<string | null>(null);
-  const [held, setHeld] = useState(false);
-  const typing = doneKey !== lineKey;
-  const total = useMemo(() => toGraphemes(text).length, [text]);
 
-  // Callback ref: registers the element for the canvas to position and tracks its size.
   const setWrapper = useCallback((el: HTMLDivElement | null) => {
     root.current = el;
     observer.current?.disconnect();
@@ -100,7 +130,6 @@ function BubbleBody({
     }
   }, []);
 
-  // If the bubble closes while focus is inside it, hand focus to a HUD control instead of dropping to <body>.
   useLayoutEffect(() => {
     const el = root.current;
     return () => {
@@ -113,72 +142,24 @@ function BubbleBody({
     };
   }, []);
 
-  // Tell the head-bob whether text is still being typed.
-  useEffect(() => {
-    useTourStore.getState().setSpeechTyping(typing);
-    return () => useTourStore.getState().setSpeechTyping(false);
-  }, [typing]);
-
-  const advance = useCallback(() => {
-    useTourStore.getState().dispatchGuide({ type: "NEXT_LINE" });
-  }, []);
-
-  // Auto-advance after the line is fully shown; paused while hovered, focused, or the tab is hidden.
-  useEffect(() => {
-    if (typing || held) return;
-    let timer = 0;
-    const arm = () => {
-      window.clearTimeout(timer);
-      if (document.visibilityState === "hidden") return;
-      timer = window.setTimeout(advance, autoAdvanceDelay(total));
-    };
-    arm();
-    document.addEventListener("visibilitychange", arm);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener("visibilitychange", arm);
-    };
-  }, [typing, held, total, advance, lineKey]);
-
-  const onContinue = () => {
-    if (typing) skipFn.current?.();
-    else advance();
-  };
-
   return (
     <div
       ref={setWrapper}
       // Positioned from inside the canvas; hidden until the first frame places it.
       style={{ visibility: "hidden" }}
-      className="pointer-events-none absolute top-0 left-0 z-[35] w-[min(260px,calc(100vw-2rem))] sm:w-[320px]"
+      className={`pointer-events-none absolute top-0 left-0 z-[35] ${
+        wide ? "w-[min(340px,calc(100vw-2rem))] sm:w-[380px]" : "w-[min(260px,calc(100vw-2rem))] sm:w-[320px]"
+      }`}
     >
       <div
-        onPointerEnter={() => setHeld(true)}
-        onPointerLeave={() => setHeld(false)}
-        onFocus={() => setHeld(true)}
-        onBlur={() => setHeld(false)}
+        onPointerEnter={() => onHold(true)}
+        onPointerLeave={() => onHold(false)}
+        onFocus={() => onHold(true)}
+        onBlur={() => onHold(false)}
         className="pointer-events-auto animate-in fade-in zoom-in-95 duration-150 motion-reduce:animate-none"
       >
         <div className="relative rounded-2xl border border-phase-accent/40 bg-background p-4 pr-3 text-foreground shadow-xl">
-          <p className="mb-1 text-[11px] font-semibold tracking-[0.14em] text-phase-accent uppercase">{title}</p>
-          <div className="flex items-end gap-2">
-            <TypedLine
-              key={lineKey}
-              text={text}
-              onDone={() => setDoneKey(lineKey)}
-              registerSkip={(fn) => {
-                skipFn.current = fn;
-              }}
-            />
-            <button
-              type="button"
-              onClick={onContinue}
-              aria-label={isLast ? "Done" : "Next line"}
-              className="grid size-11 shrink-0 place-items-center rounded-full bg-phase-accent text-phase-accent-foreground outline-none transition hover:opacity-90 focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              {isLast ? <CheckIcon className="size-5" aria-hidden /> : <ChevronRightIcon className="size-5" aria-hidden />}
-            </button>
-          </div>
+          {children}
           {/* Tail pointing down at the robot; x follows the anchor (set by the canvas as --tail-x). */}
           <span
             aria-hidden
@@ -190,6 +171,202 @@ function BubbleBody({
     </div>
   );
 }
+
+/**
+ * Optional narration for the text now showing. `spoken` is true once speech has finished. Cancels on text
+ * change, unmount (leaving talking/asking, any GO_TO), toggle-off, and tab hide.
+ */
+function useNarration(textKey: string, text: string): { voiceOn: boolean; spoken: boolean } {
+  const voiceOn = useSyncExternalStore(subscribeVoice, getVoiceEnabled, getVoiceEnabledServer);
+  const [spokenKey, setSpokenKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!voiceOn) return;
+    cancelSpeech();
+    speak(text, { onEnd: () => setSpokenKey(textKey) });
+    const onHide = () => {
+      if (document.visibilityState === "hidden") cancelSpeech();
+    };
+    document.addEventListener("visibilitychange", onHide);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      cancelSpeech();
+    };
+  }, [voiceOn, textKey, text]);
+
+  return { voiceOn, spoken: spokenKey === textKey };
+}
+
+function BubbleBody({
+  lineKey,
+  title,
+  text,
+  isLast,
+}: {
+  lineKey: string;
+  title: string;
+  text: string;
+  isLast: boolean;
+}) {
+  const skipFn = useRef<(() => void) | null>(null);
+  const [doneKey, setDoneKey] = useState<string | null>(null);
+  const [held, setHeld] = useState(false);
+  const typing = doneKey !== lineKey;
+  const total = useMemo(() => toGraphemes(text).length, [text]);
+  const { voiceOn, spoken } = useNarration(lineKey, text);
+
+  // Tell the head-bob whether text is still being typed.
+  useEffect(() => {
+    useTourStore.getState().setSpeechTyping(typing);
+    return () => useTourStore.getState().setSpeechTyping(false);
+  }, [typing]);
+
+  const advance = useCallback(() => {
+    useTourStore.getState().dispatchGuide({ type: "NEXT_LINE" });
+  }, []);
+
+  // Auto-advance after the line is fully shown; paused while hovered, focused, or the tab is hidden.
+  // Voice on: also wait for speech to end (+600 ms), with a 15 s safety cap in case `end` never fires.
+  useEffect(() => {
+    if (typing || held) return;
+    let timer = 0;
+    const base = autoAdvanceDelay(total);
+    const delay = !voiceOn ? base : spoken ? Math.max(base, 600) : Math.max(base, SPEECH_SAFETY_CAP_MS);
+    const arm = () => {
+      window.clearTimeout(timer);
+      if (document.visibilityState === "hidden") return;
+      timer = window.setTimeout(advance, delay);
+    };
+    arm();
+    document.addEventListener("visibilitychange", arm);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", arm);
+    };
+  }, [typing, held, total, advance, lineKey, voiceOn, spoken]);
+
+  const onContinue = () => {
+    if (typing) skipFn.current?.();
+    else advance();
+  };
+
+  return (
+    <BubbleFrame wide={false} onHold={setHeld}>
+      <p className="mb-1 text-[11px] font-semibold tracking-[0.14em] text-phase-accent uppercase">{title}</p>
+      <div className="flex items-end gap-2">
+        <TypedLine
+          key={lineKey}
+          text={text}
+          onDone={() => setDoneKey(lineKey)}
+          registerSkip={(fn) => {
+            skipFn.current = fn;
+          }}
+        />
+        <button
+          type="button"
+          onClick={onContinue}
+          aria-label={isLast ? "Done" : "Next line"}
+          className="grid size-11 shrink-0 place-items-center rounded-full bg-phase-accent text-phase-accent-foreground outline-none transition hover:opacity-90 focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          {isLast ? <CheckIcon className="size-5" aria-hidden /> : <ChevronRightIcon className="size-5" aria-hidden />}
+        </button>
+      </div>
+    </BubbleFrame>
+  );
+}
+
+const chipBase =
+  "inline-flex min-h-11 items-center justify-center rounded-full border px-4 text-sm font-medium outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50";
+const chipPrimary = "border-transparent bg-phase-accent text-phase-accent-foreground hover:opacity-90";
+const chipOutline = "border-border bg-background text-foreground hover:bg-muted";
+
+function chipLabel(chip: Chip): string {
+  switch (chip.kind) {
+    case "station":
+      return chip.label;
+    case "tour":
+      return "Show me around";
+    case "overview":
+      return chip.primary ? "Back to overview" : "Overview";
+    case "more":
+      return "Pick another";
+  }
+}
+
+function AskBody({
+  title,
+  text,
+  chips,
+  extra,
+  atHome,
+  available,
+}: {
+  title: string;
+  text: string;
+  chips: Chip[];
+  extra: Chip[];
+  atHome: boolean;
+  available: StationAvailability;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const reduced = useSyncExternalStore(subscribeReduced, getReduced, () => false);
+  useNarration(`${title}-${text}`, text);
+
+  const run = (chip: Chip) => {
+    const s = useTourStore.getState();
+    if (chip.kind === "station") s.goToStation(chip.id, { focusPanel: true });
+    else if (chip.kind === "tour") {
+      const first = STATION_ORDER.find((id) => available[id]);
+      if (first) s.goToStation(first);
+    } else if (chip.kind === "overview") s.goToOverview();
+    else setExpanded((v) => !v);
+  };
+
+  const renderChips = (list: Chip[]) =>
+    list.map((chip, i) => {
+      const primary = chip.kind === "tour" || ((chip.kind === "station" || chip.kind === "overview") && chip.primary === true);
+      return (
+        <button
+          key={chip.kind === "station" ? `station-${chip.id}` : chip.kind}
+          type="button"
+          onClick={() => run(chip)}
+          aria-expanded={chip.kind === "more" ? expanded : undefined}
+          aria-controls={chip.kind === "more" ? "guide-more-chips" : undefined}
+          style={reduced ? undefined : { animationDelay: `${i * 30}ms` }}
+          className={`${chipBase} ${primary ? chipPrimary : chipOutline} animate-in fade-in slide-in-from-bottom-1 fill-mode-backwards duration-150 motion-reduce:animate-none`}
+        >
+          {chipLabel(chip)}
+        </button>
+      );
+    });
+
+  return (
+    <BubbleFrame wide onHold={noopHold}>
+      <p className="mb-1 text-[11px] font-semibold tracking-[0.14em] text-phase-accent uppercase">{title}</p>
+      <TypedLine text={text} onDone={noopHold} registerSkip={noopHold} />
+      <div role="group" aria-label="Where to go" className="mt-3 flex flex-wrap gap-2">
+        {renderChips(chips)}
+      </div>
+      {expanded && extra.length > 0 ? (
+        <div id="guide-more-chips" role="group" aria-label="More places" className="mt-2 flex flex-wrap gap-2">
+          {renderChips(extra)}
+        </div>
+      ) : null}
+      {atHome ? (
+        <p className="mt-3 text-xs text-muted-foreground">
+          <Link
+            href="/classic"
+            className="underline underline-offset-2 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            Prefer reading? Open the classic view
+          </Link>
+        </p>
+      ) : null}
+    </BubbleFrame>
+  );
+}
+
+function noopHold(): void {}
 
 /** The animated text (aria-hidden). Remounts per line; the wrapper and button do not. */
 function TypedLine({

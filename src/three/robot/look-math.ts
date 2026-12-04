@@ -27,13 +27,25 @@ export function computeLook(x: number, y: number, z: number, out: Look): Look {
   return out;
 }
 
-export type LookMode = "idle" | "greeting" | "walking" | "arriving" | "talking";
+export type LookMode = "idle" | "greeting" | "walking" | "arriving" | "talking" | "asking";
 
 /** Target blend weight per guide mode. */
 export function lookWeightFor(mode: LookMode): number {
-  if (mode === "walking") return 0.4;
-  if (mode === "greeting") return 0.6;
-  return 1;
+  switch (mode) {
+    case "walking":
+      return 0.4;
+    case "greeting":
+      return 0.6;
+    case "idle":
+    case "arriving":
+    case "talking":
+    case "asking":
+      return 1;
+    default: {
+      const unreachable: never = mode;
+      return unreachable;
+    }
+  }
 }
 
 /** Frame-rate independent smoothing factor. */

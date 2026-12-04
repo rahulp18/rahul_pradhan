@@ -28,4 +28,4 @@ export const CLIP_MAP: Record<LogicalClip, string> = {
  */
 export const CLIP_NATIVE_SPEED = { walk: 1.15, run: 2.3 } as const;
 export const TIMESCALE_MIN = 0.6;
-export const TIMESCALE_MAX = 1.8;
+export const TIMESCALE_MAX = 2;

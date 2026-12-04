@@ -6,6 +6,7 @@ import type { AnimationClip, Bone, Group, Mesh, Object3D, SkinnedMesh } from "th
 import { resolveClips, type ResolvedClips } from "./clips";
 import { ROBOT_HEAD_BONE, ROBOT_MODEL_URL, ROBOT_SCALE } from "./model";
 import { RobotFallback } from "./robot-fallback";
+import { RobotHitTarget } from "./robot-hit-target";
 import { useRobotAnimation } from "./use-robot-animation";
 import { useGuideRig } from "./use-guide-rig";
 
@@ -75,6 +76,7 @@ function ModelBody({ gltf, resolved }: { gltf: RobotGltf; resolved: ResolvedClip
     <group ref={root}>
       {/* Soft fill light that travels with the guide so it stays readable in the dim phases. */}
       <pointLight position={[0, 2.4, 1.8]} intensity={5} distance={8} decay={2} />
+      <RobotHitTarget />
       <group scale={ROBOT_SCALE}>
         <primitive object={gltf.scene} />
       </group>

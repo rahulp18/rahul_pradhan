@@ -16,3 +16,14 @@ export const speechBubbleAnchor: { el: HTMLElement | null; width: number; height
   width: 300,
   height: 120,
 };
+
+/**
+ * On-screen rect (CSS px) of the station panel, written by the panel component and read by the speech anchor to
+ * keep the bubble clear of it. `visible` is false when no panel is shown. `dock` says how it is placed.
+ */
+export const panelObstacle: {
+  visible: boolean;
+  dock: "right" | "bottom";
+  left: number;
+  top: number;
+} = { visible: false, dock: "right", left: 0, top: 0 };

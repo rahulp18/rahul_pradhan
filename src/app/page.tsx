@@ -1,7 +1,13 @@
+import type { Metadata } from "next";
 import { getPublicPortfolio } from "@/db/queries";
 import { Landing } from "@/components/public/landing";
+import { stationAvailability } from "@/components/tour/panels/availability";
+import { buildTourPanels } from "@/components/tour/panels/build-tour-panels";
 import type { TourData } from "@/three/tour-data";
 import { TourExperience } from "@/three/tour-experience";
+
+// `?station=` deep links must not compete in search: canonicalise to `/`. Static metadata keeps `/` static.
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default async function Home() {
   const portfolio = await getPublicPortfolio();
@@ -13,14 +19,7 @@ export default async function Home() {
         fullName: profile.fullName,
         headline: profile.headline,
         guide: portfolio.guide.map((g) => ({ station: g.station, title: g.title, lines: g.lines })),
-        available: {
-          about: true,
-          experience: portfolio.experiences.length > 0,
-          education: portfolio.education.length > 0,
-          projects: portfolio.projects.length > 0,
-          skills: portfolio.skillsByCategory.some((g) => g.skills.length > 0),
-          contact: true,
-        },
+        available: stationAvailability(portfolio),
       }
     : null;
 
@@ -28,7 +27,7 @@ export default async function Home() {
     <>
       {/* Server-rendered landing: SEO text, JS-off view, and the surface shown until the tour mounts. */}
       <Landing profile={profile} generatedAt={generatedAt} />
-      {data ? <TourExperience data={data} /> : null}
+      {data ? <TourExperience data={data} panels={buildTourPanels(portfolio)} /> : null}
     </>
   );
 }

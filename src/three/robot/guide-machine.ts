@@ -1,12 +1,13 @@
 /**
  * Guide state machine (pure: no React, no three). The tour store feeds it events; components render its state.
  *
- *   idle ──READY(first)──► greeting ──GREET_DONE──► idle
- *   idle/talking/arriving/greeting ──GO_TO t──► walking ◄─┐ GO_TO t' (retarget, no stop)
- *   walking ──ARRIVED──► arriving (station) | idle (home)
- *   arriving ──GESTURE_DONE──► talking (station has lines) | idle (no lines)
- *   talking ──NEXT_LINE──► talking (lineIndex+1) | idle (past last line)
- *   talking ──SKIP / SPEECH_DONE──► idle
+ *   idle ──READY(first)──► greeting ──GREET_DONE──► asking (welcome question)
+ *   idle/asking/talking/arriving/greeting ──GO_TO t──► walking ◄─┐ GO_TO t' (retarget, no stop)
+ *   walking ──ARRIVED──► arriving (station) | asking (home, already greeted) | idle (home, first)
+ *   arriving ──GESTURE_DONE──► talking (station has lines) | asking (no lines)
+ *   talking ──NEXT_LINE──► talking (lineIndex+1) | asking (past last line)
+ *   talking ──SPEECH_DONE──► asking;  talking ──SKIP──► idle
+ *   idle ──ASK──► asking;  asking ──DISMISS──► idle
  *   any ──RESET──► initial
  *
  * Decisions:
@@ -17,7 +18,7 @@
  */
 import type { StationId } from "@/store/tour-logic";
 
-export type GuideMode = "idle" | "greeting" | "walking" | "arriving" | "talking";
+export type GuideMode = "idle" | "greeting" | "walking" | "arriving" | "talking" | "asking";
 export type GuideLocation = "home" | StationId;
 
 export type GuideState = {
@@ -37,6 +38,8 @@ export type GuideEvent =
   | { type: "NEXT_LINE" }
   | { type: "SPEECH_DONE" }
   | { type: "SKIP" }
+  | { type: "ASK" }
+  | { type: "DISMISS" }
   | { type: "RESET" };
 
 export type GuideContext = {
@@ -52,6 +55,10 @@ export const initialGuideState: GuideState = {
   hasGreeted: false,
 };
 
+function toAsking(s: GuideState): GuideState {
+  return { ...s, mode: "asking", target: null, lineIndex: 0 };
+}
+
 function toIdle(s: GuideState): GuideState {
   return { ...s, mode: "idle", target: null, lineIndex: 0 };
 }
@@ -66,7 +73,7 @@ export function transition(state: GuideState, event: GuideEvent, ctx: GuideConte
       return state;
 
     case "GREET_DONE":
-      return state.mode === "greeting" ? toIdle(state) : state;
+      return state.mode === "greeting" ? toAsking(state) : state;
 
     case "GO_TO": {
       const t = event.target;
@@ -75,6 +82,7 @@ export function transition(state: GuideState, event: GuideEvent, ctx: GuideConte
       }
       if (
         state.mode === "idle" ||
+        state.mode === "asking" ||
         state.mode === "talking" ||
         state.mode === "arriving" ||
         state.mode === "greeting"
@@ -90,7 +98,7 @@ export function transition(state: GuideState, event: GuideEvent, ctx: GuideConte
       const location = state.target;
       return {
         ...state,
-        mode: location === "home" ? "idle" : "arriving",
+        mode: location === "home" ? (state.hasGreeted ? "asking" : "idle") : "arriving",
         location,
         target: null,
         lineIndex: 0,
@@ -99,17 +107,25 @@ export function transition(state: GuideState, event: GuideEvent, ctx: GuideConte
 
     case "GESTURE_DONE": {
       if (state.mode !== "arriving" || state.location === "home") return state;
-      return ctx.linesFor(state.location) >= 1 ? { ...state, mode: "talking", lineIndex: 0 } : toIdle(state);
+      return ctx.linesFor(state.location) >= 1 ? { ...state, mode: "talking", lineIndex: 0 } : toAsking(state);
     }
 
     case "NEXT_LINE": {
       if (state.mode !== "talking" || state.location === "home") return state;
       const next = state.lineIndex + 1;
-      return next < ctx.linesFor(state.location) ? { ...state, lineIndex: next } : toIdle(state);
+      return next < ctx.linesFor(state.location) ? { ...state, lineIndex: next } : toAsking(state);
     }
 
-    case "SKIP":
     case "SPEECH_DONE":
+      return state.mode === "talking" ? toAsking(state) : state;
+
+    case "SKIP":
       return state.mode === "talking" ? toIdle(state) : state;
+
+    case "ASK":
+      return state.mode === "idle" ? toAsking(state) : state;
+
+    case "DISMISS":
+      return state.mode === "asking" ? toIdle(state) : state;
   }
 }

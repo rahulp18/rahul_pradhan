@@ -4,12 +4,13 @@ import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Vector3, type Object3D } from "three";
 import { useTourStore } from "@/store/tour-store";
-import { speechBubbleAnchor } from "./robot-pose";
+import { panelObstacle, speechBubbleAnchor } from "./robot-pose";
 
 const MARGIN = 16;
 /** Keep the bubble below the top HUD chips and above the bottom control bar. */
 const TOP_RESERVED = 76;
 const BOTTOM_RESERVED = 104;
+const GAP = 12;
 
 /**
  * Positions the DOM speech bubble above the robot's head by projecting a world point to screen space and
@@ -22,7 +23,8 @@ export function useSpeechAnchor(head: Object3D | null, heightAboveHead: number):
   useFrame(({ camera, size }) => {
     const el = speechBubbleAnchor.el;
     if (!el || !head) return;
-    if (useTourStore.getState().guide.mode !== "talking") return;
+    const mode = useTourStore.getState().guide.mode;
+    if (mode !== "talking" && mode !== "asking") return;
 
     head.getWorldPosition(point.current);
     point.current.y += heightAboveHead;
@@ -36,11 +38,13 @@ export function useSpeechAnchor(head: Object3D | null, heightAboveHead: number):
     const sy = (-point.current.y * 0.5 + 0.5) * size.height;
     const w = speechBubbleAnchor.width;
     const h = speechBubbleAnchor.height;
-    const left = Math.min(Math.max(sx - w / 2, MARGIN), Math.max(MARGIN, size.width - MARGIN - w));
-    const top = Math.min(
-      Math.max(sy - h - 14, TOP_RESERVED),
-      Math.max(TOP_RESERVED, size.height - BOTTOM_RESERVED - h),
-    );
+    // Keep clear of the station panel: right dock limits the right edge, bottom sheet limits the bottom edge.
+    const dockedRight = panelObstacle.visible && panelObstacle.dock === "right";
+    const dockedBottom = panelObstacle.visible && panelObstacle.dock === "bottom";
+    const maxRight = dockedRight ? panelObstacle.left - GAP : size.width - MARGIN;
+    const maxBottom = dockedBottom ? panelObstacle.top - GAP : size.height - BOTTOM_RESERVED;
+    const left = Math.min(Math.max(sx - w / 2, MARGIN), Math.max(MARGIN, maxRight - w));
+    const top = Math.min(Math.max(sy - h - 14, TOP_RESERVED), Math.max(TOP_RESERVED, maxBottom - h));
     const tail = Math.min(Math.max(sx - left, 22), Math.max(22, w - 22));
     el.style.transform = `translate3d(${left.toFixed(1)}px, ${top.toFixed(1)}px, 0)`;
     el.style.setProperty("--tail-x", `${tail.toFixed(1)}px`);

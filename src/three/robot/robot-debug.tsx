@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { Html, Line } from "@react-three/drei";
-import { STATION_ORDER, selectGuideMode, useTourStore } from "@/store/tour-store";
+import { STATION_ORDER, selectGuideMode, selectPanelStation, useTourStore } from "@/store/tour-store";
 import { TRACK_RADIUS, getStandPoint } from "./path";
 import { labelPortal } from "../label-portal";
 
@@ -12,6 +12,7 @@ type P3 = [number, number, number];
 export function RobotDebug() {
   const walk = useTourStore((s) => s.walk);
   const mode = useTourStore(selectGuideMode);
+  const panelStation = useTourStore(selectPanelStation);
   const circle = useMemo<P3[]>(
     () =>
       Array.from({ length: 97 }, (_, i) => {
@@ -41,7 +42,7 @@ export function RobotDebug() {
       ) : null}
       <Html portal={labelPortal as React.RefObject<HTMLElement>} fullscreen style={{ pointerEvents: "none" }}>
         <div className="absolute bottom-24 left-4 rounded bg-black/70 px-2 py-1 font-mono text-xs text-white">
-          guide: {mode}
+          guide: {mode} | panel: {panelStation ?? "none"}
         </div>
       </Html>
     </>

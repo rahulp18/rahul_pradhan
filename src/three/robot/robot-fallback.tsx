@@ -1,5 +1,6 @@
 "use client";
 
+import { RobotHitTarget } from "./robot-hit-target";
 import { useRef, useState } from "react";
 import type { Group, Mesh } from "three";
 import { NULL_ANIMATION } from "./use-robot-animation";
@@ -13,6 +14,7 @@ export function RobotFallback() {
 
   return (
     <group ref={root}>
+      <RobotHitTarget height={1.8} radius={0.45} />
       <mesh position-y={0.75} castShadow>
         <capsuleGeometry args={[0.28, 0.75, 8, 20]} />
         <meshStandardMaterial color="#e8e8ee" roughness={0.45} metalness={0.2} />
