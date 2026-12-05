@@ -27,39 +27,48 @@ const CATEGORY_ICONS: Record<SkillCategory, LucideIcon> = {
 /** At and above this level a skill is something you would be hired for. */
 const CORE_LEVEL = 4;
 
-type Group = { category: SkillCategory; label: string; skills: PublicSkill[] };
+type Area = {
+  category: SkillCategory;
+  label: string;
+  core: PublicSkill[];
+  working: PublicSkill[];
+};
 
 /**
- * Skills, as a claim rather than a self-assessment.
+ * Capability matrix.
  *
- * This section used to render a 1-5 proficiency meter for every skill. That
- * is a junior convention however well it is drawn: nobody senior publishes
- * "React: Advanced, 4/5", because the grade invites an argument the page
- * cannot win and implies the reader needs help ranking a stack.
+ * The question this section has to answer in one glance is "which areas,
+ * and what in each" - so area is the only organising principle, and depth
+ * is expressed *inside* an area rather than as a competing section. An
+ * earlier pass split it into a flat "Core" grid above a per-area list
+ * below, which answered "how deep" first and buried "where".
  *
- * The `level` field still does all the work - it just promotes instead of
- * scoring. Level 4-5 surfaces as Core, the stuff worth leading with; the
- * rest becomes a quiet "also works in" line. The owner tunes what appears
- * up top by editing levels in the admin exactly as before, and a reader
- * gets the one distinction that actually helps them: depth versus breadth.
+ * Within an area, `skill.level` sorts into two visual tiers: filled accent
+ * chips for what the owner is hired for, quiet outlined chips for what they
+ * can work in. No 1-5 grade is published - a self-assigned score invites an
+ * argument the page cannot win, while the two-tier split gives a reader the
+ * one distinction that actually helps them.
+ *
+ * Fill alone never carries the meaning: each list is labelled, so a screen
+ * reader hears "Core in Frontend" and "Working knowledge in Frontend".
  */
 export function SkillsSection({ groups }: { groups: PublicSkillGroup[] }) {
-  const populated = groups.filter((g) => g.skills.length > 0);
-  if (populated.length === 0) return null;
-
-  const core: { skill: PublicSkill; label: string }[] = [];
-  const supporting: Group[] = [];
-
-  for (const g of populated) {
-    const rest: PublicSkill[] = [];
-    for (const s of g.skills) {
-      if (s.level >= CORE_LEVEL) core.push({ skill: s, label: g.label });
-      else rest.push(s);
-    }
-    if (rest.length > 0) supporting.push({ category: g.category, label: g.label, skills: rest });
+  const areas: Area[] = [];
+  for (const g of groups) {
+    if (g.skills.length === 0) continue;
+    const core = g.skills.filter((s) => s.level >= CORE_LEVEL);
+    const working = g.skills.filter((s) => s.level < CORE_LEVEL);
+    areas.push({ category: g.category, label: g.label, core, working });
   }
+  if (areas.length === 0) return null;
 
-  const total = populated.reduce((n, g) => n + g.skills.length, 0);
+  // Deepest areas first: a reader should meet the strongest ground before
+  // the supporting ground. Array.prototype.sort is stable, so areas that
+  // tie keep the order the owner set in the admin.
+  areas.sort((a, b) => b.core.length - a.core.length || b.working.length - a.working.length);
+
+  const coreCount = areas.reduce((n, a) => n + a.core.length, 0);
+  const total = areas.reduce((n, a) => n + a.core.length + a.working.length, 0);
 
   return (
     <SectionShell
@@ -67,79 +76,75 @@ export function SkillsSection({ groups }: { groups: PublicSkillGroup[] }) {
       index="03"
       eyebrow="Capabilities"
       title="Skills"
-      lead={
-        core.length > 0
-          ? "What I go deep on, and what I can hold my own in."
-          : "What I reach for, grouped by where it sits in the stack."
-      }
-      meta={core.length > 0 ? `${core.length} core · ${total} total` : `${total} tracked`}
+      lead="Grouped by area, deepest first - what I am hired for in each, and what I can work in."
+      meta={coreCount > 0 ? `${coreCount} core · ${total} total` : `${total} tracked`}
     >
-      {core.length > 0 ? (
-        <div className="mb-14">
-          <div className="mb-6 flex items-baseline gap-3">
-            <h3 className="eyebrow text-phase-accent">Core</h3>
-            <span aria-hidden className="h-px flex-1 bg-border/70" />
-          </div>
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {core.map(({ skill, label }) => {
-              const Icon = CATEGORY_ICONS[skill.category] ?? ShapesIcon;
-              return (
-                <li
-                  key={skill.id}
-                  className="panel lift reveal-item flex items-center gap-3.5 p-4 sm:gap-4 sm:p-5"
-                >
-                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-phase-accent-soft text-phase-accent ring-1 ring-phase-accent/15 ring-inset">
-                    <Icon className="size-5" aria-hidden />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block truncate font-medium tracking-tight">{skill.name}</span>
-                    <span className="mono-data mt-0.5 block truncate text-[0.625rem] tracking-[0.16em] text-muted-foreground/80 uppercase">
-                      {label}
-                    </span>
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ) : null}
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+        {areas.map((a) => {
+          const Icon = CATEGORY_ICONS[a.category] ?? ShapesIcon;
+          const count = a.core.length + a.working.length;
+          // An area with no core would look empty if its skills were set as
+          // running text, so there they stay chips - just the quiet kind.
+          const chips = a.core.length > 0 ? a.core : a.working;
+          const runOn = a.core.length > 0 ? a.working : [];
+          const accented = a.core.length > 0;
+          return (
+            <section key={a.category} aria-label={a.label} className="panel lift reveal-item p-5 sm:p-6">
+              <header className="flex items-center gap-3 border-b border-border/70 pb-4">
+                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-phase-accent-soft text-phase-accent ring-1 ring-phase-accent/15 ring-inset">
+                  <Icon className="size-4.5" aria-hidden />
+                </span>
+                <h3 className="min-w-0 truncate text-sm font-semibold tracking-tight">{a.label}</h3>
+                <span aria-hidden className="mono-data ml-auto shrink-0 text-xs text-muted-foreground/60">
+                  {String(count).padStart(2, "0")}
+                </span>
+              </header>
 
-      {supporting.length > 0 ? (
-        <div>
-          <div className="mb-6 flex items-baseline gap-3">
-            <h3 className="eyebrow text-muted-foreground/80">{core.length > 0 ? "Also works in" : "By area"}</h3>
-            <span aria-hidden className="h-px flex-1 bg-border/70" />
-          </div>
-          <dl className="space-y-5">
-            {supporting.map((g) => {
-              const Icon = CATEGORY_ICONS[g.category] ?? ShapesIcon;
-              return (
-                <div
-                  key={g.category}
-                  className="reveal-item grid gap-x-6 gap-y-2.5 border-b border-border/60 pb-5 last:border-0 last:pb-0 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)]"
-                >
-                  <dt className="flex items-center gap-2.5 text-sm font-medium text-muted-foreground">
-                    <Icon className="size-4 shrink-0 text-phase-accent/70" aria-hidden />
-                    {g.label}
-                  </dt>
-                  <dd className="min-w-0">
-                    <ul className="flex flex-wrap gap-1.5">
-                      {g.skills.map((s) => (
-                        <li
-                          key={s.id}
-                          className="mono-data rounded-md border border-border/70 bg-card/70 px-2 py-1 text-[0.6875rem] text-muted-foreground transition-colors hover:border-phase-accent/40 hover:text-phase-accent"
-                        >
-                          {s.name}
-                        </li>
-                      ))}
-                    </ul>
-                  </dd>
+              <ul
+                aria-label={accented ? `Core expertise in ${a.label}` : `Skills in ${a.label}`}
+                className="mt-4 flex flex-wrap gap-2"
+              >
+                {chips.map((sk) => (
+                  <li
+                    key={sk.id}
+                    className={
+                      accented
+                        ? "mono-data rounded-lg bg-phase-accent px-3 py-1.5 text-xs font-medium text-phase-accent-foreground shadow-[var(--elev-1)]"
+                        : "mono-data rounded-lg border border-border/80 bg-card/70 px-3 py-1.5 text-xs text-muted-foreground"
+                    }
+                  >
+                    {sk.name}
+                  </li>
+                ))}
+              </ul>
+
+              {runOn.length > 0 ? (
+                <div className="mt-5">
+                  <div className="flex items-center gap-2.5">
+                    <span className="eyebrow text-muted-foreground/60">Also</span>
+                    <span aria-hidden className="h-px flex-1 bg-border/60" />
+                  </div>
+                  {/* Running text, not more chips: a different *form* reads as a
+                      different tier at a glance, where a second row of pills
+                      just reads as more of the same. */}
+                  <ul aria-label={`Working knowledge in ${a.label}`} className="mt-2.5 text-xs text-muted-foreground">
+                    {runOn.map((sk, i) => (
+                      <li key={sk.id} className="mono-data inline">
+                        {i > 0 ? (
+                          <span aria-hidden className="mx-1.5 text-border">
+                            ·
+                          </span>
+                        ) : null}
+                        {sk.name}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-              );
-            })}
-          </dl>
-        </div>
-      ) : null}
+              ) : null}
+            </section>
+          );
+        })}
+      </div>
     </SectionShell>
   );
 }

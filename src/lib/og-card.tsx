@@ -70,11 +70,15 @@ function Corners() {
  * path), which is what makes it traceable into the deployment bundle.
  */
 export async function ogFonts() {
-  const dir = join(process.cwd(), "assets");
+  // Each path must be ONE literal string inside join(). Building the
+  // directory into a variable first defeats Next's file tracing, which then
+  // falls back to bundling the whole of `assets/` - 19MB of .fbx/.glb robot
+  // models - into both OG serverless functions for the sake of 256KB of
+  // fonts. Verified in `.next/server/.../opengraph-image/route.js.nft.json`.
   const [serif, sans, mono] = await Promise.all([
-    readFile(join(dir, "Newsreader-SemiBold.ttf")),
-    readFile(join(dir, "Geist-Regular.ttf")),
-    readFile(join(dir, "GeistMono-Medium.ttf")),
+    readFile(join(process.cwd(), "assets/fonts/Newsreader-SemiBold.ttf")),
+    readFile(join(process.cwd(), "assets/fonts/Geist-Regular.ttf")),
+    readFile(join(process.cwd(), "assets/fonts/GeistMono-Medium.ttf")),
   ]);
   // All three are required: the moment `fonts` is supplied, Satori stops
   // falling back to its built-in sans and renders EVERY string in whatever

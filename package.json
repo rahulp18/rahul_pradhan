@@ -15,7 +15,8 @@
     "typecheck": "tsc --noEmit",
     "models:guide": "node scripts/build-guide-model.mjs",
     "models:optimize": "gltf-transform optimize assets/models/source/guide.glb public/models/guide.glb --compress meshopt --simplify false --texture-compress webp",
-    "og:preview": "tsx scripts/og-preview.tsx"
+    "og:preview": "tsx scripts/og-preview.tsx",
+    "ui:preview": "tsx scripts/section-preview.tsx"
   },
   "dependencies": {
     "@auth/drizzle-adapter": "^1.11.3",
