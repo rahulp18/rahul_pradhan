@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRightIcon, CodeIcon, StarIcon } from "lucide-react";
 import type { PublicProject } from "@/db/public-types";
-import { AccentBadge, ChipList, ExternalLinkHint, SectionShell } from "./section-shell";
+import { AccentBadge, ChipList, CornerTicks, ExternalLinkHint, SectionShell } from "./section-shell";
 
 const actionLink =
   "inline-flex min-h-10 items-center gap-1.5 rounded-full border border-border/80 bg-card/70 px-3.5 text-xs font-medium backdrop-blur-sm transition duration-300 hover:-translate-y-0.5 hover:border-phase-accent/40 hover:text-phase-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none";
@@ -59,9 +59,10 @@ function ProjectLinks({ project }: { project: PublicProject }) {
  * One project reading at twice the size is what gives the grid a focal point
  * instead of nine equal tiles competing for attention.
  */
-function SpotlightCard({ project }: { project: PublicProject }) {
+function SpotlightCard({ project, index }: { project: PublicProject; index: number }) {
   return (
     <article className="panel lift sheen group relative overflow-hidden lg:grid lg:grid-cols-[1.15fr_1fr]">
+      <CornerTicks className="[--tick-inset:0.875rem] [--tick-len:12px]" />
       <div className="relative aspect-[16/10] overflow-hidden bg-phase-accent-soft lg:aspect-auto lg:h-full">
         {project.coverUrl ? (
           <Image
@@ -88,6 +89,9 @@ function SpotlightCard({ project }: { project: PublicProject }) {
       </div>
 
       <div className="flex flex-col gap-4 p-6 sm:p-8 lg:justify-center">
+        <span aria-hidden className="index-tag">
+          {String(index).padStart(2, "0")}
+        </span>
         <h3 className="display text-2xl text-balance sm:text-3xl">
           <Link href={`/projects/${project.slug}`} className="outline-none after:absolute after:inset-0 after:content-['']">
             {project.title}
@@ -110,7 +114,7 @@ function SpotlightCard({ project }: { project: PublicProject }) {
   );
 }
 
-export function ProjectCard({ project }: { project: PublicProject }) {
+export function ProjectCard({ project, index }: { project: PublicProject; index?: number }) {
   return (
     <li className="panel lift sheen group relative flex flex-col overflow-hidden">
       <div className="relative aspect-video w-full overflow-hidden bg-phase-accent-soft">
@@ -140,7 +144,12 @@ export function ProjectCard({ project }: { project: PublicProject }) {
         ) : null}
       </div>
 
-      <div className="flex flex-1 flex-col gap-3 p-5 sm:p-6">
+      <div className="relative flex flex-1 flex-col gap-3 p-5 sm:p-6">
+        {index !== undefined ? (
+          <span aria-hidden className="index-tag opacity-70">
+            {String(index).padStart(2, "0")}
+          </span>
+        ) : null}
         <h3 className="flex items-start justify-between gap-3 text-lg font-semibold tracking-tight">
           <Link
             href={`/projects/${project.slug}`}
@@ -173,21 +182,22 @@ export function ProjectsSection({ projects }: { projects: PublicProject[] }) {
   return (
     <SectionShell
       id="projects"
-      index="03"
+      index="01"
       eyebrow="Selected work"
       title="Projects"
       lead="A few things worth opening up - what they do, how they were built, and where the code lives."
+      meta={`${projects.length} ${projects.length === 1 ? "project" : "projects"}`}
     >
       <div className="space-y-6 sm:space-y-8">
         {lead ? (
           <div className="reveal-item">
-            <SpotlightCard project={lead} />
+            <SpotlightCard project={lead} index={1} />
           </div>
         ) : null}
         {rest.length > 0 ? (
           <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {rest.map((p) => (
-              <ProjectCard key={p.id} project={p} />
+            {rest.map((p, i) => (
+              <ProjectCard key={p.id} project={p} index={lead ? i + 2 : i + 1} />
             ))}
           </ul>
         ) : null}

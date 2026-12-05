@@ -3,59 +3,73 @@ import { SocialLinks } from "@/components/public/social-links";
 import type { PublicProfile } from "@/db/public-types";
 import type { HeroStat } from "@/lib/portfolio-stats";
 import { safeHref } from "@/lib/safe-href";
-import { ArrowDownIcon, ArrowRightIcon, DownloadIcon, MapPinIcon, SparklesIcon } from "lucide-react";
+import { ArrowDownIcon, ArrowRightIcon, DownloadIcon, MailIcon, MapPinIcon, SparklesIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { ExternalLinkHint, Monogram } from "./section-shell";
+import { CornerTicks, ExternalLinkHint, Monogram } from "./section-shell";
 
 /**
  * Hero.
  *
- * Three layers of depth, back to front: drifting aurora in the phase accent,
- * a masked blueprint grid, then film grain over both. The content sits on a
- * two-column asymmetric grid (text gets the long measure, the portrait the
- * short one) and the stat rail closes the block so the fold ends on a fact
- * rather than on whitespace.
+ * Four layers of depth, back to front: drifting aurora in the phase accent,
+ * a fine dot matrix, a diagonal mesh, a coarse blueprint grid, then film
+ * grain over all of it. Each layer is masked, so the canvas reads as a
+ * sampling field fading into the page rather than as wallpaper.
+ *
+ * The content opens on a mono HUD strip of live facts - status, location,
+ * direct line - before the name, so the first thing a reader meets is
+ * verifiable information rather than decoration. The stat rail closes the
+ * fold on numbers for the same reason.
  */
 export function AboutSection({ profile, stats }: { profile: PublicProfile; stats: HeroStat[] }) {
   const resume = profile.resumeUrl ? safeHref(profile.resumeUrl) : null;
 
   return (
-    <section
-      id="about"
-      aria-labelledby="about-heading"
-      className="bg-grain relative  scroll-mt-28 overflow-hidden"
-    >
+    <section id="about" aria-labelledby="about-heading" className="bg-grain relative scroll-mt-28 overflow-hidden">
       <div aria-hidden className="aurora -z-20" />
       <div
         aria-hidden
-        className="bg-grid absolute inset-0 -z-20"
-        style={{ "--grid-size": "72px" } as CSSProperties}
+        className="bg-dots absolute inset-0 -z-20"
+        style={{ "--dot-size": "26px" } as CSSProperties}
       />
       <div aria-hidden className="absolute inset-x-0 bottom-0 -z-20 h-40 bg-gradient-to-b from-transparent to-phase-bg" />
 
-      <div className="mx-auto w-full max-w-6xl px-5 pt-16 pb-14 sm:px-8 sm:pt-24 sm:pb-20">
-        <div className="grid items-center gap-12 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] md:gap-16">
+      <div className="mx-auto w-full max-w-6xl px-5 pt-10 pb-14 sm:px-8 sm:pt-14 sm:pb-20">
+        {/* HUD: the live facts, stated before anything is claimed. */}
+        <div className="hud mono-data w-fit max-w-full text-[0.6875rem] text-muted-foreground uppercase">
+          <span className="inline-flex items-center gap-2 text-phase-accent">
+            <span className="status-dot" aria-hidden />
+            {profile.availableForWork ? "Available for work" : "Currently engaged"}
+          </span>
+          {profile.location ? (
+            <>
+              <span aria-hidden className="hidden h-3 w-px bg-border sm:block" />
+              <span className="inline-flex items-center gap-1.5">
+                <MapPinIcon className="size-3" aria-hidden />
+                {profile.location}
+              </span>
+            </>
+          ) : null}
+          <span aria-hidden className="hidden h-3 w-px bg-border sm:block" />
+          <a
+            href={`mailto:${profile.email}`}
+            className="inline-flex min-w-0 items-center gap-1.5 rounded-sm outline-none transition-colors hover:text-phase-accent focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <MailIcon className="size-3 shrink-0" aria-hidden />
+            <span className="truncate normal-case">{profile.email}</span>
+          </a>
+        </div>
+
+        <div className="mt-10 grid items-center gap-12 sm:mt-14 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] md:gap-16">
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-3">
-              <p className="eyebrow text-phase-accent">Portfolio</p>
+            <div className="flex items-center gap-3">
+              <span className="index-tag">00</span>
               <span aria-hidden className="h-px w-8 bg-border" />
-              {profile.availableForWork ? (
-                <span className="eyebrow inline-flex items-center gap-2 rounded-full border border-phase-accent/25 bg-phase-accent-soft/70 px-3 py-1.5 text-phase-accent backdrop-blur-sm">
-                  <span className="relative flex size-1.5" aria-hidden>
-                    <span className="absolute inline-flex size-full animate-ping rounded-full bg-phase-accent opacity-60" />
-                    <span className="relative inline-flex size-1.5 rounded-full bg-phase-accent" />
-                  </span>
-                  Available for work
-                </span>
-              ) : null}
+              <p className="eyebrow text-muted-foreground/80">Profile</p>
             </div>
 
-            <h1
-              id="about-heading"
-              className="display mt-6 text-[clamp(2.5rem,8.5vw,5rem)] text-balance sm:mt-7"
-            >
+            <h1 id="about-heading" className="display mt-6 text-[clamp(2.5rem,8.5vw,5rem)] text-balance sm:mt-7">
               <span className="text-gradient">{profile.fullName}</span>
             </h1>
 
@@ -63,15 +77,8 @@ export function AboutSection({ profile, stats }: { profile: PublicProfile; stats
               {profile.headline}
             </p>
 
-            {profile.location ? (
-              <p className="mt-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground">
-                <MapPinIcon className="size-4 text-phase-accent" aria-hidden />
-                {profile.location}
-              </p>
-            ) : null}
-
             {profile.bio ? (
-              <Markdown topLevel={2} className="mt-7 max-w-xl text-base/7">
+              <Markdown topLevel={2} className="mt-7 max-w-xl border-l border-border/70 pl-5 text-base/7">
                 {profile.bio}
               </Markdown>
             ) : null}
@@ -84,7 +91,10 @@ export function AboutSection({ profile, stats }: { profile: PublicProfile; stats
                   rel="noopener noreferrer"
                   className="group inline-flex min-h-12 items-center gap-2 rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground shadow-[var(--elev-2)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[var(--elev-3)] focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                 >
-                  <DownloadIcon className="size-4 transition-transform duration-300 group-hover:translate-y-0.5" aria-hidden />
+                  <DownloadIcon
+                    className="size-4 transition-transform duration-300 group-hover:translate-y-0.5"
+                    aria-hidden
+                  />
                   Download resume
                   <ExternalLinkHint />
                 </a>
@@ -113,7 +123,7 @@ export function AboutSection({ profile, stats }: { profile: PublicProfile; stats
             </div>
           </div>
 
-          {/* Portrait: glow, conic accent ring, framed plate. */}
+          {/* Portrait: glow, conic accent ring, framed plate, registration marks. */}
           <div className="order-first mx-auto w-fit md:order-none md:mr-0 md:ml-auto">
             <div className="relative">
               <div
@@ -142,11 +152,12 @@ export function AboutSection({ profile, stats }: { profile: PublicProfile; stats
                     aria-hidden
                     className="absolute inset-0 bg-gradient-to-t from-foreground/10 via-transparent to-transparent"
                   />
+                  <CornerTicks className="[--tick-inset:0.75rem] [--tick-len:12px]" />
                 </div>
               </div>
               {stats[0] ? (
                 <div className="panel panel-glass absolute -bottom-5 -left-4 rounded-2xl px-4 py-3 shadow-[var(--elev-2)] sm:-left-8">
-                  <p className="display text-2xl text-phase-accent">{stats[0].value}</p>
+                  <p className="mono-data text-2xl font-medium text-phase-accent">{stats[0].value}</p>
                   <p className="eyebrow mt-1 text-muted-foreground">{stats[0].label}</p>
                 </div>
               ) : null}
@@ -154,12 +165,20 @@ export function AboutSection({ profile, stats }: { profile: PublicProfile; stats
           </div>
         </div>
 
+        {/* Instrument rail: every number the portfolio can actually prove. */}
         {stats.length > 1 ? (
           <dl className="mt-20 grid grid-cols-2 gap-px overflow-hidden rounded-3xl bg-border/70 shadow-[var(--elev-1)] sm:mt-24 sm:grid-cols-4">
             {stats.map((s) => (
-              <div key={s.label} className="bg-card/70 px-5 py-6 backdrop-blur-sm sm:px-7 sm:py-8">
+              <div
+                key={s.label}
+                className="group relative bg-card/70 px-5 py-6 backdrop-blur-sm transition-colors duration-300 hover:bg-card sm:px-7 sm:py-8"
+              >
                 <dt className="eyebrow text-muted-foreground">{s.label}</dt>
-                <dd className="display mt-2.5 text-3xl sm:text-4xl">{s.value}</dd>
+                <dd className="mono-data mt-2.5 text-3xl font-medium tracking-tight sm:text-4xl">{s.value}</dd>
+                <span
+                  aria-hidden
+                  className="mt-4 block h-px w-8 bg-phase-accent/50 transition-all duration-500 group-hover:w-16"
+                />
               </div>
             ))}
           </dl>
@@ -167,8 +186,8 @@ export function AboutSection({ profile, stats }: { profile: PublicProfile; stats
 
         <div className="mt-14 hidden justify-center sm:flex print:hidden">
           <a
-            href="#experience"
-            aria-label="Scroll to experience"
+            href="#projects"
+            aria-label="Scroll to selected work"
             className="group grid size-11 place-items-center rounded-full border border-border bg-card/60 text-muted-foreground backdrop-blur-sm transition-colors hover:border-phase-accent/40 hover:text-phase-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
           >
             <ArrowDownIcon className="size-4 motion-safe:animate-bounce" aria-hidden />

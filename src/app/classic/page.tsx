@@ -56,10 +56,10 @@ export default async function ClassicPage() {
     <PublicShell portfolio={portfolio}>
       <JsonLd data={personJsonLd(portfolio, getSiteUrl())} />
       <AboutSection profile={profile} stats={heroStats(portfolio)} />
-      <ExperienceSection experiences={portfolio.experiences} generatedAt={portfolio.generatedAt} />
-      <EducationSection education={portfolio.education} />
       <ProjectsSection projects={portfolio.projects} />
+      <ExperienceSection experiences={portfolio.experiences} generatedAt={portfolio.generatedAt} />
       <SkillsSection groups={portfolio.skillsByCategory} />
+      <EducationSection education={portfolio.education} />
       <CredentialsSection certifications={portfolio.certifications} achievements={portfolio.achievements} />
       <ContactSection profile={profile} />
     </PublicShell>

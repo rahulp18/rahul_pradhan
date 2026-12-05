@@ -26,10 +26,20 @@ export function SiteFooter({
     <footer className="relative mt-8 overflow-hidden border-t border-border/70 text-sm text-muted-foreground">
       <div
         aria-hidden
+        className="bg-dots absolute inset-0"
+        style={
+          {
+            "--dot-size": "22px",
+            "--dot-mask": "radial-gradient(ellipse 70% 130% at 50% 100%, #000 5%, transparent 100%)",
+          } as CSSProperties
+        }
+      />
+      <div
+        aria-hidden
         className="bg-grid absolute inset-0"
         style={
           {
-            "--grid-size": "56px",
+            "--grid-size": "72px",
             "--grid-mask": "radial-gradient(ellipse 60% 120% at 50% 100%, #000 10%, transparent 100%)",
           } as CSSProperties
         }
@@ -61,12 +71,18 @@ export function SiteFooter({
             <nav aria-label="Footer" className="print:hidden">
               <p className="eyebrow mb-4 text-muted-foreground/70">Sections</p>
               <ul className="grid grid-cols-2 gap-x-10 gap-y-1 sm:grid-cols-1 sm:gap-y-0.5">
-                {items.map((i) => (
+                {items.map((i, n) => (
                   <li key={i.href}>
                     <a
                       href={i.href}
-                      className="inline-flex min-h-9 items-center rounded-md outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+                      className="group inline-flex min-h-9 items-center gap-2.5 rounded-md outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
                     >
+                      <span
+                        aria-hidden
+                        className="mono-data text-[0.625rem] text-muted-foreground/50 transition-colors group-hover:text-phase-accent"
+                      >
+                        {String(n).padStart(2, "0")}
+                      </span>
                       {i.label}
                     </a>
                   </li>
@@ -76,7 +92,7 @@ export function SiteFooter({
           ) : null}
         </div>
 
-        <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-border/70 pt-6 text-xs sm:flex-row">
+        <div className="mono-data mt-10 flex flex-col items-center justify-between gap-3 border-t border-border/70 pt-6 text-xs sm:flex-row">
           <p>
             © {generatedAt.slice(0, 4)} {name}. All rights reserved.
           </p>

@@ -39,7 +39,9 @@ export function SiteHeader({
             aria-label={`${name} - About`}
             className="group flex min-w-0 shrink-0 items-center gap-2.5 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
           >
-            <span className="relative grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-primary to-phase-accent text-xs font-bold text-primary-foreground shadow-[var(--elev-1)] transition-transform duration-300 group-hover:scale-105 sm:size-10">
+            {/* A squared monogram, not a circular avatar: the shape says
+                "mark" rather than "profile picture". */}
+            <span className="mono-data relative grid size-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-primary to-phase-accent text-xs font-bold tracking-tight text-primary-foreground shadow-[var(--elev-1)] ring-1 ring-foreground/10 ring-inset transition-transform duration-300 group-hover:scale-105 sm:size-10">
               {initials}
             </span>
 

@@ -35,6 +35,7 @@ export function CredentialsSection({
       eyebrow="Recognition"
       title="Certifications & achievements"
       lead="Verified credentials and the moments worth marking."
+      meta={`${certifications.length} certified · ${achievements.length} awarded`}
     >
       <div className="grid gap-10 md:grid-cols-2 md:gap-12">
         {certifications.length > 0 ? (
@@ -42,7 +43,7 @@ export function CredentialsSection({
             <ColumnHeading icon={<BadgeCheckIcon className="size-4.5" aria-hidden />}>Certifications</ColumnHeading>
             <ul className="space-y-3">
               {certifications.map((c) => (
-                <li key={c.id} className="panel lift reveal-item p-4 sm:p-5">
+                <li key={c.id} className="panel lift reveal-item relative p-4 sm:p-5">
                   <p className="font-medium break-words">{c.name}</p>
                   <p className="mt-1 text-sm text-muted-foreground">
                     <span className="text-foreground/80">{c.issuer}</span>
@@ -50,7 +51,9 @@ export function CredentialsSection({
                     {c.expiryDate ? ` – expires ${formatMonth(c.expiryDate)}` : ""}
                   </p>
                   {c.credentialId ? (
-                    <p className="mt-2 font-mono text-xs break-all text-muted-foreground/80">ID {c.credentialId}</p>
+                    <p className="mono-data mt-2.5 inline-block rounded-md border border-border/60 bg-muted/60 px-2 py-1 text-[0.6875rem] break-all text-muted-foreground">
+                      <span className="text-muted-foreground/60">ID</span> {c.credentialId}
+                    </p>
                   ) : null}
                   {c.credentialUrl ? (
                     <a
@@ -78,7 +81,7 @@ export function CredentialsSection({
             <ColumnHeading icon={<AwardIcon className="size-4.5" aria-hidden />}>Achievements</ColumnHeading>
             <ul className="space-y-3">
               {achievements.map((a) => (
-                <li key={a.id} className="panel lift reveal-item p-4 sm:p-5">
+                <li key={a.id} className="panel lift reveal-item relative p-4 sm:p-5">
                   <p className="font-medium break-words">{a.title}</p>
                   {a.date ? <p className="eyebrow mt-1.5 text-muted-foreground">{formatMonth(a.date)}</p> : null}
                   {a.description ? <Markdown className="mt-2 text-sm/6">{a.description}</Markdown> : null}

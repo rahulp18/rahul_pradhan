@@ -9,10 +9,10 @@ import { SiteHeader } from "./site-header";
 export function buildNavItems(p: PublicPortfolio, base = ""): NavItem[] {
   const items: NavItem[] = [];
   if (p.profile) items.push({ href: `${base}#about`, label: "About" });
-  if (p.experiences.length) items.push({ href: `${base}#experience`, label: "Experience" });
-  if (p.education.length) items.push({ href: `${base}#education`, label: "Education" });
   if (p.projects.length) items.push({ href: `${base}#projects`, label: "Projects" });
+  if (p.experiences.length) items.push({ href: `${base}#experience`, label: "Experience" });
   if (p.skillsByCategory.some((g) => g.skills.length)) items.push({ href: `${base}#skills`, label: "Skills" });
+  if (p.education.length) items.push({ href: `${base}#education`, label: "Education" });
   if (p.profile) items.push({ href: `${base}#contact`, label: "Contact" });
   return items;
 }

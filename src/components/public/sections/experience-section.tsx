@@ -31,10 +31,11 @@ export function ExperienceSection({
   return (
     <SectionShell
       id="experience"
-      index="01"
+      index="02"
       eyebrow="Career"
       title="Experience"
       lead="Roles, the problems they put in front of me, and what shipped."
+      meta={`${experiences.length} ${experiences.length === 1 ? "role" : "roles"}`}
     >
       <ol className="relative space-y-6 sm:space-y-8">
         <span aria-hidden className="spine left-[1.375rem] sm:left-[1.75rem]" />
@@ -68,8 +69,8 @@ export function ExperienceSection({
                 )}
               </span>
 
-              <article className="panel lift sheen p-5 sm:p-7">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <article className="panel lift sheen relative p-5 sm:p-7">
+                <div className="relative flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0">
                     <h3 className="text-lg font-semibold tracking-tight text-balance sm:text-xl">{e.role}</h3>
                     <p className="mt-1.5 text-sm text-muted-foreground">
@@ -107,7 +108,7 @@ export function ExperienceSection({
                     </time>
                     <div className="flex flex-wrap items-center gap-2">
                       {duration ? (
-                        <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                        <span className="mono-data rounded-md bg-muted px-2 py-0.5 text-[0.6875rem] text-muted-foreground">
                           {duration}
                         </span>
                       ) : null}
@@ -123,7 +124,7 @@ export function ExperienceSection({
                 </div>
 
                 {e.description || e.highlights.length > 0 || e.techStack.length > 0 ? (
-                  <div className="mt-5 space-y-5 border-t border-border/70 pt-5">
+                  <div className="relative mt-5 space-y-5 border-t border-border/70 pt-5">
                     {e.description ? <Markdown className="text-sm/7">{e.description}</Markdown> : null}
 
                     {e.highlights.length > 0 ? (

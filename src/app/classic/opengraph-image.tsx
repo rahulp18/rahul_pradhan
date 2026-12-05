@@ -1,35 +1,33 @@
 import { ImageResponse } from "next/og";
 import { getPublicPortfolio } from "@/db/queries";
+import { OG_SIZE, OgCard, OgEyebrow, OgFacts, OgLede, OgTitle, ogFonts } from "@/lib/og-card";
 
 export const alt = "Portfolio";
-export const size = { width: 1200, height: 630 };
+export const size = OG_SIZE;
 export const contentType = "image/png";
 
 export default async function Image() {
-  const { profile } = await getPublicPortfolio();
+  const { profile, projects, experiences } = await getPublicPortfolio();
   const name = profile?.fullName ?? "Portfolio";
   const headline = profile?.headline ?? "";
+
+  // The metadata voice the page uses, and only facts it can prove.
+  const facts = [
+    profile?.availableForWork ? "Available for work" : null,
+    profile?.location ?? null,
+    projects.length > 0 ? `${projects.length} ${projects.length === 1 ? "project" : "projects"}` : null,
+    experiences.length > 0 ? `${experiences.length} ${experiences.length === 1 ? "role" : "roles"}` : null,
+  ].filter((f): f is string => Boolean(f));
+
   return new ImageResponse(
     (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "center",
-          padding: 80,
-          background: "#0a0a0a",
-          color: "#fafafa",
-        }}
-      >
-        <div style={{ display: "flex", width: 72, height: 6, background: "#a5b4fc", marginBottom: 40 }} />
-        <div style={{ display: "flex", fontSize: 84, fontWeight: 700, lineHeight: 1.05 }}>{name}</div>
-        <div style={{ display: "flex", fontSize: 38, color: "#a3a3a3", marginTop: 28, lineHeight: 1.3 }}>
-          {headline}
-        </div>
-      </div>
+      <OgCard>
+        <OgEyebrow>Portfolio</OgEyebrow>
+        <OgTitle size={92}>{name}</OgTitle>
+        {headline ? <OgLede>{headline}</OgLede> : null}
+        <OgFacts facts={facts} />
+      </OgCard>
     ),
-    { ...size },
+    { ...size, fonts: await ogFonts() },
   );
 }

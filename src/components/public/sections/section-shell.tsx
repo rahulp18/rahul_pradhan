@@ -5,9 +5,11 @@ import { cn } from "cn";
  * Shared section frame: anchor id, labelled heading, scroll offset for the
  * floating header.
  *
- * The header is a three-part unit - a numbered mono index, a rule, and the
- * accent eyebrow - above a display-scale title. Numbering the sections is what
- * turns a stack of blocks into a document with a spine.
+ * The header is a four-part instrument strip - a bracketed mono index, a
+ * rule, the accent eyebrow, and a right-aligned data readout - above a
+ * display-scale title. Numbering the sections is what turns a stack of
+ * blocks into a document with a spine; putting a count on the right is what
+ * makes that document read as a *specification* rather than a brochure.
  */
 export function SectionShell({
   id,
@@ -15,29 +17,40 @@ export function SectionShell({
   eyebrow,
   index,
   lead,
+  meta,
   children,
   className,
 }: {
   id: string;
   title: string;
   eyebrow?: string;
-  /** Two-digit section number, e.g. "02". */
+  /** Two-digit section number, e.g. "02". Rendered inside generated brackets. */
   index?: string;
   /** One-line standfirst under the title. */
   lead?: string;
+  /** Right-aligned mono readout, e.g. "6 roles". Decorative - kept out of the a11y tree. */
+  meta?: string;
   children: ReactNode;
   className?: string;
 }) {
   return (
     <section id={id} aria-labelledby={`${id}-heading`} className={cn("reveal scroll-mt-28 py-16 sm:py-24", className)}>
       <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
-        <header className="mb-10 max-w-3xl sm:mb-14">
+        <header className="mb-10 sm:mb-14">
           <div className="flex items-center gap-3">
-            {index ? <span className="eyebrow text-muted-foreground/70">{index}</span> : null}
+            {index ? <span className="index-tag">{index}</span> : null}
             <span aria-hidden className="h-px w-6 bg-border sm:w-10" />
             {eyebrow ? <p className="eyebrow text-phase-accent">{eyebrow}</p> : null}
+            {meta ? (
+              <>
+                <span aria-hidden className="hidden h-px flex-1 bg-border/60 sm:block" />
+                <span aria-hidden className="mono-data hidden text-xs text-muted-foreground/70 sm:inline">
+                  {meta}
+                </span>
+              </>
+            ) : null}
           </div>
-          <h2 id={`${id}-heading`} className="display mt-5 text-3xl text-balance sm:text-5xl">
+          <h2 id={`${id}-heading`} className="display mt-5 max-w-3xl text-3xl text-balance sm:text-5xl">
             {title}
           </h2>
           {lead ? <p className="mt-4 max-w-2xl text-base text-pretty text-muted-foreground sm:text-lg">{lead}</p> : null}
@@ -49,6 +62,33 @@ export function SectionShell({
   );
 }
 
+/**
+ * Corner registration marks for a panel. Purely decorative, and a sibling
+ * rather than a pseudo-element because `.panel` and `.sheen` already own
+ * ::before and ::after on every surface this appears on.
+ */
+export function CornerTicks({ className }: { className?: string }) {
+  return <span aria-hidden className={cn("corner-ticks", className)} />;
+}
+
+/** One key / dotted-leader / value row of a spec sheet. */
+export function SpecRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="spec-row">
+      <dt className="eyebrow text-muted-foreground/80">{label}</dt>
+      <dd aria-hidden className="spec-leader" />
+      <dd className="mono-data min-w-0 truncate text-right text-xs text-foreground sm:text-sm">{children}</dd>
+    </div>
+  );
+}
+
+/**
+ * Technology chips.
+ *
+ * Mono, because a tech stack is a list of identifiers, not prose - setting
+ * `Next.js` and `PostgreSQL` in the body face makes them read as words in a
+ * sentence instead of as named things.
+ */
 export function ChipList({ items, max, label }: { items: string[]; max?: number; label: string }) {
   if (items.length === 0) return null;
   const shown = max ? items.slice(0, max) : items;
@@ -58,13 +98,13 @@ export function ChipList({ items, max, label }: { items: string[]; max?: number;
       {shown.map((t) => (
         <li
           key={t}
-          className="rounded-full border border-border/70 bg-card/70 px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-phase-accent/40 hover:text-foreground"
+          className="mono-data rounded-md border border-border/70 bg-card/70 px-2 py-1 text-[0.6875rem] text-muted-foreground transition-colors hover:border-phase-accent/40 hover:text-phase-accent"
         >
           {t}
         </li>
       ))}
       {extra > 0 ? (
-        <li className="rounded-full px-2 py-1 text-xs font-medium text-muted-foreground/70">
+        <li className="mono-data rounded-md px-1.5 py-1 text-[0.6875rem] text-muted-foreground/70">
           <span aria-hidden>+{extra}</span>
           <span className="sr-only">and {extra} more</span>
         </li>
@@ -116,7 +156,7 @@ export function AccentBadge({ children, className }: { children: ReactNode; clas
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border border-phase-accent/25 bg-phase-accent-soft/70 px-2 py-0.5 text-xs font-medium text-phase-accent",
+        "mono-data inline-flex items-center gap-1.5 rounded-md border border-phase-accent/25 bg-phase-accent-soft/70 px-2 py-0.5 text-[0.6875rem] font-medium text-phase-accent",
         className,
       )}
     >

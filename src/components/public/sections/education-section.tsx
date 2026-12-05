@@ -10,10 +10,11 @@ export function EducationSection({ education }: { education: PublicEducation[] }
   return (
     <SectionShell
       id="education"
-      index="02"
+      index="04"
       eyebrow="Learning"
       title="Education"
       lead="Where the fundamentals came from."
+      meta={`${education.length} ${education.length === 1 ? "institution" : "institutions"}`}
     >
       <ul className="grid gap-5 sm:grid-cols-2">
         {education.map((e) => (

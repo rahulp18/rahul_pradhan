@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Newsreader } from "next/font/google";
 import { NO_FLASH_SCRIPT } from "@/theme/no-flash-script";
 import { ThemeProvider } from "@/theme/theme-provider";
 import { getSiteUrl } from "@/lib/site";
@@ -15,6 +15,21 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+/*
+ * Display face.
+ *
+ * The page now speaks in three voices: a serif for the document's own voice
+ * (the name, the section titles), a geometric sans for the interface, and a
+ * mono for every measured thing. That triad is the typographic signature of
+ * scientific publishing - and it is the cheapest way to stop looking like
+ * every other Next.js portfolio, all of which ship Geist for everything.
+ */
+const newsreader = Newsreader({
+  variable: "--font-newsreader",
+  subsets: ["latin"],
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
   title: "Portfolio",
@@ -27,7 +42,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       data-phase="afternoon"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${newsreader.variable} h-full antialiased`}
     >
       <head>
         {/* Runs before first paint: sets data-phase / .dark from the visitor's clock + saved choice. */}

@@ -105,3 +105,13 @@ nothing from Phases 1-10 was rebuilt, and no dependencies were added.
 - Third-person camera that trails the robot while it walks, then settles into the station pose
 - Time-of-day theme kept; all five phases retuned into the navy/violet band
 - Removed: `src/three/environment/ground.tsx` (the mansion owns the floor)
+
+## Phase 14: Evidence over Inventory (owner request, 2026-12-05)
+Specced in `prompt/phase-14.md`, not started. Closes the three content-architecture gaps on
+`/classic` that no amount of styling can close, because the data does not exist yet.
+- `project.highlights` (mirrors `experience.highlights`) so a project card leads with an
+  outcome instead of a tech chip list
+- A `metric` table of owner-authored hero numbers; derived counts become the fallback and
+  "Technologies used" is dropped outright
+- A `note` table plus `/notes/[slug]`: a writing surface, the strongest missing proof of the
+  "knowledgeable person" half of the brief

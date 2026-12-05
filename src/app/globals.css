@@ -9,7 +9,7 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-newsreader), ui-serif, Georgia, "Times New Roman", serif;
   --color-phase-bg: var(--phase-bg);
   --color-phase-accent: var(--phase-accent);
   --color-phase-accent-foreground: var(--phase-accent-foreground);
@@ -596,11 +596,21 @@
 
   /* --- Type ------------------------------------------------------------- */
 
-  /* Display sizes need negative tracking; at 60px the default looks loose. */
+  /*
+   * The document's voice. A serif at display size is what separates a page
+   * that reads as *written* from one that reads as shipped - and set beside
+   * mono instrumentation it lands as a research paper rather than a product
+   * page, which is the register being aimed at.
+   *
+   * Serif metrics are not sans metrics: the -0.035em tracking a geometric
+   * sans needs at 60px closes a serif up until the serifs collide, so the
+   * tracking here is a quarter of that and the leading opens back up.
+   */
   .display {
-    font-weight: 600;
-    letter-spacing: -0.035em;
-    line-height: 0.98;
+    font-family: var(--font-heading);
+    font-weight: 500;
+    letter-spacing: -0.012em;
+    line-height: 1.04;
   }
   .text-gradient {
     background-image: linear-gradient(
@@ -634,37 +644,6 @@
       var(--border) 18%,
       transparent 72%
     );
-  }
-
-  /* Proficiency meter; --fill is set inline per skill. */
-  .meter {
-    position: relative;
-    height: 0.3125rem;
-    width: 100%;
-    overflow: hidden;
-    border-radius: 9999px;
-    background: color-mix(in oklab, var(--foreground) 10%, transparent);
-  }
-  .meter > i {
-    position: absolute;
-    inset: 0 auto 0 0;
-    display: block;
-    width: var(--fill, 0%);
-    border-radius: inherit;
-    background: linear-gradient(
-      to right,
-      color-mix(in oklab, var(--phase-accent) 55%, var(--foreground)),
-      var(--phase-accent)
-    );
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    @supports (animation-timeline: view()) {
-      .meter > i {
-        animation: meter-fill 1s cubic-bezier(0.22, 1, 0.36, 1) both;
-        animation-timeline: view();
-        animation-range: entry 10% entry 60%;
-      }
-    }
   }
 
   /* Timeline spine: solid behind the entries, dissolving at both ends. */
@@ -704,11 +683,6 @@
     transform: translate3d(-7rem, 4rem, 0) scale(1.1);
   }
 }
-@keyframes meter-fill {
-  from {
-    width: 0%;
-  }
-}
 
 @media print {
   .aurora,
@@ -723,5 +697,191 @@
   .text-gradient {
     -webkit-text-fill-color: #000;
     color: #000 !important;
+  }
+}
+
+/* ===========================================================================
+ * Console kit (classic view)
+ *
+ * The surface kit above gives the page depth. This layer gives it an
+ * *identity*: the visual language of an engineer's instrument panel and
+ * technical document - corner registration ticks, a dot-matrix canvas,
+ * dotted-leader spec rows, segmented meters, bracketed mono indices.
+ *
+ * One rule governs the whole layer: monospace is for *metadata only* -
+ * indices, dates, counts, levels, keys, IDs. Prose stays sans. A page that
+ * sets its body copy in mono reads as a terminal toy; a page that sets only
+ * its instrumentation in mono reads as a specification.
+ *
+ * Everything derives from the phase accent and the --grid-line / --border
+ * tokens, so the layer re-tints itself across the five time-of-day themes
+ * and both light and dark.
+ * ========================================================================= */
+
+@layer components {
+  /* --- Canvas ----------------------------------------------------------- */
+
+  /*
+   * Dot matrix. Finer than .bg-grid and meant to sit *under* it: the coarse
+   * blueprint rules read as the drawing frame, the fine dots as the sampling
+   * lattice behind it. Two scales of the same idea is what gives a technical
+   * background depth instead of a single tiling pattern.
+   */
+  .bg-dots {
+    background-image: radial-gradient(var(--grid-line) 1px, transparent 1.25px);
+    background-size: var(--dot-size, 22px) var(--dot-size, 22px);
+    -webkit-mask-image: var(--dot-mask, radial-gradient(ellipse 80% 70% at 50% 0%, #000 5%, transparent 100%));
+    mask-image: var(--dot-mask, radial-gradient(ellipse 80% 70% at 50% 0%, #000 5%, transparent 100%));
+  }
+
+  /* --- Registration marks ------------------------------------------------ */
+
+  /*
+   * Four corner brackets inset from a panel's edge, as on a drawing sheet or
+   * a viewfinder. Rendered as eight 1px gradient slivers on one dedicated
+   * element, because .panel (::before) and .sheen (::after) are both already
+   * spoken for on the surfaces this sits on.
+   */
+  .corner-ticks {
+    position: absolute;
+    inset: var(--tick-inset, 0.6875rem);
+    z-index: 3;
+    pointer-events: none;
+    --tick: color-mix(in oklab, var(--phase-accent) 42%, transparent);
+    background-image:
+      linear-gradient(var(--tick) 0 0), linear-gradient(var(--tick) 0 0), linear-gradient(var(--tick) 0 0),
+      linear-gradient(var(--tick) 0 0), linear-gradient(var(--tick) 0 0), linear-gradient(var(--tick) 0 0),
+      linear-gradient(var(--tick) 0 0), linear-gradient(var(--tick) 0 0);
+    background-repeat: no-repeat;
+    background-size:
+      1px var(--tick-len, 9px), var(--tick-len, 9px) 1px, 1px var(--tick-len, 9px), var(--tick-len, 9px) 1px,
+      1px var(--tick-len, 9px), var(--tick-len, 9px) 1px, 1px var(--tick-len, 9px), var(--tick-len, 9px) 1px;
+    background-position:
+      left top, left top, right top, right top, left bottom, left bottom, right bottom, right bottom;
+    transition: opacity 0.35s ease;
+  }
+  /* The ticks brighten with the card, so hover reads as the instrument
+     acquiring focus rather than the card merely moving. */
+  @media (hover: hover) {
+    .lift .corner-ticks {
+      opacity: 0.5;
+    }
+    .lift:hover .corner-ticks,
+    .lift:focus-within .corner-ticks {
+      opacity: 1;
+    }
+  }
+
+  /* --- Type / data ------------------------------------------------------- */
+
+  /* Metadata voice: mono with lining tabular figures, so columns of numbers
+     align and a changing value never shifts the layout around it. */
+  .mono-data {
+    font-family: var(--font-mono), ui-monospace, monospace;
+    font-variant-numeric: tabular-nums lining-nums;
+    letter-spacing: 0.02em;
+  }
+  .num {
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  /* Bracketed index, e.g. [ 03 ]. The brackets are generated, so the markup
+     stays "03" and assistive tech is not read punctuation. */
+  .index-tag {
+    font-family: var(--font-mono), ui-monospace, monospace;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    font-variant-numeric: tabular-nums;
+    color: var(--phase-accent);
+  }
+  .index-tag::before {
+    content: "[";
+    margin-right: 0.45em;
+    opacity: 0.55;
+  }
+  .index-tag::after {
+    content: "]";
+    margin-left: 0.3em;
+    opacity: 0.55;
+  }
+
+  /* --- Spec sheet -------------------------------------------------------- */
+
+  /*
+   * Key / dotted leader / value. The leader is the whole trick: it is what
+   * tells the eye these rows are one table rather than four stacked lines,
+   * and it is the oldest signal in print that a document is a specification.
+   */
+  .spec-row {
+    display: grid;
+    grid-template-columns: minmax(0, auto) minmax(1.5rem, 1fr) minmax(0, auto);
+    align-items: baseline;
+    gap: 0.625rem;
+  }
+  .spec-leader {
+    align-self: center;
+    height: 1px;
+    background-image: linear-gradient(to right, var(--border) 0 2px, transparent 2px 100%);
+    background-size: 6px 1px;
+    background-repeat: repeat-x;
+  }
+
+  /* --- Instruments ------------------------------------------------------- */
+
+  /* Live status dot: solid core under an expanding halo. */
+  .status-dot {
+    position: relative;
+    display: inline-flex;
+    width: 0.375rem;
+    height: 0.375rem;
+    flex: none;
+  }
+  .status-dot::before,
+  .status-dot::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    background: var(--phase-accent);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .status-dot::before {
+      opacity: 0.6;
+      animation: dot-ping 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+    }
+  }
+
+  /* Thin instrument rail: the mono strip of live facts at the top of the hero. */
+  .hud {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.125rem;
+    border-radius: 9999px;
+    border: 1px solid color-mix(in oklab, var(--border) 85%, transparent);
+    background: color-mix(in oklab, var(--card) 55%, transparent);
+    backdrop-filter: blur(12px) saturate(1.3);
+    -webkit-backdrop-filter: blur(12px) saturate(1.3);
+    padding: 0.5rem 1rem;
+  }
+}
+
+@keyframes dot-ping {
+  75%,
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+@media print {
+  .bg-dots,
+  .corner-ticks {
+    display: none !important;
+  }
+  .hud {
+    border-color: #ccc;
+    background: none;
   }
 }
