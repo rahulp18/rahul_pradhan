@@ -332,27 +332,215 @@
   }
 }
 
-/* Classic portfolio: smooth anchors, CSS-only scroll reveal, print. */
+/* ===========================================================================
+ * Motion system
+ *
+ * One code path, every browser. The previous pass drove the scroll reveal from
+ * `animation-timeline: view()`, which only Chromium ships - so Firefox readers
+ * met a page with no entrance motion at all, and a view() timeline reinterprets
+ * `animation-delay` as a *range offset*, which made a stagger impossible.
+ *
+ * So: an IntersectionObserver sets `data-revealed`, and CSS transitions do the
+ * rest. That buys three things the timeline could not - it works everywhere, it
+ * staggers, and it never replays when a reader scrolls back up.
+ *
+ * `html.js-motion` is set from the <head> script before first paint. Nothing is
+ * ever hidden without it, so a reader with JS off (or a crawler) sees the whole
+ * page, and a reader who asked for less motion sees it instantly too.
+ * ========================================================================= */
+
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
   }
-  @supports (animation-timeline: view()) {
-    .reveal {
-      animation: reveal-in linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 35%;
-    }
+
+  html.js-motion :where(.reveal, .reveal-item) {
+    transition:
+      opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+  html.js-motion :where(.reveal, .reveal-item):not([data-revealed]) {
+    opacity: 0;
+    /* translate3d, not translateY: the 3d form is what gets the element onto
+       its own compositor layer for the duration of the transition. No
+       `will-change` - the page holds ~40 of these at first paint, and
+       promoting all of them up front costs more memory than it ever saves. */
+    transform: translate3d(0, var(--reveal-shift, 1.5rem), 0);
+  }
+
+  /*
+   * Stagger. A cascade is what makes a grid read as *arriving* rather than
+   * switching on; past the eighth child the delay stops growing, because a
+   * twelfth card waiting a full second reads as a bug, not as choreography.
+   */
+  .stagger > * {
+    --reveal-delay: 0ms;
+  }
+  .stagger > :nth-child(2) { --reveal-delay: 70ms; }
+  .stagger > :nth-child(3) { --reveal-delay: 140ms; }
+  .stagger > :nth-child(4) { --reveal-delay: 210ms; }
+  .stagger > :nth-child(5) { --reveal-delay: 280ms; }
+  .stagger > :nth-child(6) { --reveal-delay: 350ms; }
+  .stagger > :nth-child(7) { --reveal-delay: 420ms; }
+  .stagger > :nth-child(n + 8) { --reveal-delay: 490ms; }
+
+  /*
+   * First-paint entrance for the fold. Scroll reveals cannot help here: the
+   * hero is already on screen when the page loads, so without this the most
+   * important screen on the site is the only one that simply appears.
+   *
+   * `backwards` holds the start frame through the delay, and the whole
+   * sequence is under a second - an entrance a reader has to wait out is a
+   * toll booth, not a flourish.
+   */
+  html.js-motion [data-enter] {
+    animation: enter-up 0.8s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation-delay: calc(var(--enter-i, 0) * 85ms + 50ms);
+  }
+  html.js-motion [data-enter="portrait"] {
+    animation-name: enter-portrait;
+    animation-duration: 1s;
   }
 }
-@keyframes reveal-in {
+
+@keyframes enter-up {
   from {
     opacity: 0;
-    transform: translateY(1.25rem);
+    transform: translate3d(0, 1.75rem, 0);
   }
-  to {
-    opacity: 1;
-    transform: none;
+}
+@keyframes enter-portrait {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+/*
+ * Reading position. A single-page portfolio asks for a long uninterrupted
+ * scroll; a 2px rule is the cheapest honest answer to "how much is left".
+ * Driven by a custom property so the scroll handler only ever writes one
+ * value and the compositor does the painting.
+ */
+.scroll-progress {
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  z-index: 60;
+  height: 2px;
+  pointer-events: none;
+  transform: scaleX(var(--scroll-progress, 0));
+  transform-origin: 0 50%;
+  background: linear-gradient(
+    to right,
+    color-mix(in oklab, var(--phase-accent) 35%, transparent),
+    var(--phase-accent)
+  );
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+html[data-scrolled] .scroll-progress {
+  opacity: 1;
+}
+
+/*
+ * The header condenses once the hero is behind you. The change is small on
+ * purpose: enough that the chrome stops competing with the content, not so
+ * much that the page appears to jump.
+ */
+.site-header-wrap {
+  padding-top: 0.75rem;
+  transition: padding-top 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+/*
+ * Scrim. Begins at the page's exact colour and fades to nothing, so there is
+ * no boundary to see - a flat fill plus a masked backdrop-blur banded twice
+ * over, once at the colour mismatch and once where the blur stopped.
+ *
+ * Carried at zero opacity while you are at the top of the page. The hero's
+ * background, its glow and its network all run up behind the bar now, and a
+ * scrim painted over that would be the pale rectangle this redesign exists
+ * to remove. It arrives only when there is content scrolling underneath for
+ * the nav to be read against.
+ */
+.header-scrim {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 8.5rem;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  background: linear-gradient(
+    to bottom,
+    var(--phase-bg) 0%,
+    color-mix(in oklab, var(--phase-bg) 76%, transparent) 44%,
+    color-mix(in oklab, var(--phase-bg) 30%, transparent) 74%,
+    transparent 100%
+  );
+}
+html[data-scrolled] .header-scrim {
+  opacity: 1;
+}
+
+.site-header {
+  height: 3.5rem;
+  /* Deliberately no surface. The bar carries the nav and nothing else, so
+     whatever the page paints behind it - on the home page, the hero - runs
+     straight through. */
+  background-color: transparent;
+  transition: height 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/*
+ * How much vertical room the sticky bar occupies: its own height plus the
+ * wrap's top padding. The hero reads this to pull itself up underneath, so
+ * the two numbers can never drift apart.
+ */
+:root {
+  --header-space: 4.25rem;
+}
+
+/*
+ * The hero starts behind the bar rather than below it. Without this the page
+ * paints a band of flat `--phase-bg` across the top - no glow, no network,
+ * no gradient - and the header looks like a strip bolted above the design
+ * instead of part of it. The padding gives back exactly what the margin
+ * takes, so nothing underneath moves.
+ */
+.hero-bleed {
+  margin-top: calc(var(--header-space) * -1);
+  padding-top: var(--header-space);
+}
+@media (min-width: 640px) {
+  :root {
+    --header-space: 5rem;
+  }
+  .site-header-wrap {
+    padding-top: 1rem;
+  }
+  .site-header {
+    height: 4rem;
+  }
+}
+html[data-scrolled] .site-header-wrap {
+  padding-top: 0.5rem;
+}
+html[data-scrolled] .site-header {
+  height: 3.25rem;
+}
+@media (min-width: 640px) {
+  html[data-scrolled] .site-header {
+    height: 3.5rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-header-wrap,
+  .site-header,
+  .header-scrim,
+  .scroll-progress {
+    transition: none;
   }
 }
 
@@ -369,8 +557,12 @@
     background: #fff !important;
     color: #000 !important;
   }
-  .reveal {
+  .reveal,
+  .reveal-item,
+  [data-enter] {
     animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
   }
   a[href^="http"]:not([href*="ufs.sh"])::after {
     content: " (" attr(href) ")";
@@ -495,13 +687,19 @@
     left: -12rem;
     background: radial-gradient(circle, var(--phase-glow), transparent 68%);
   }
+  /*
+   * Same hue family as ::before, deliberately. These two pools used to be
+   * drawn in different colours - a saturated accent glow beside a flat light
+   * tint - and two differently coloured blurs over one canvas read as patches
+   * rather than as light. One hue at two strengths reads as uneven lighting.
+   */
   .aurora::after {
     width: 38rem;
     height: 30rem;
     top: -8rem;
     right: -14rem;
-    opacity: 0.85;
-    background: radial-gradient(circle, var(--phase-accent-soft), transparent 70%);
+    opacity: 0.75;
+    background: radial-gradient(circle, color-mix(in oklab, var(--phase-glow) 60%, transparent), transparent 72%);
   }
   @media (prefers-reduced-motion: no-preference) {
     .aurora::before {
@@ -510,6 +708,31 @@
     .aurora::after {
       animation: drift-b 28s ease-in-out infinite alternate;
     }
+  }
+
+  /*
+   * Single-pool variant, for a full-bleed canvas.
+   *
+   * Two offset pools in different strengths read as *patches* on a wide flat
+   * area - the eye finds the boundary between them and calls it a stain. One
+   * pool, wider than the viewport and blurred harder, has no boundary inside
+   * the frame at all, so it reads as light falling on the page.
+   *
+   * It does not drift either: a slow translate on a wash this large is a
+   * patch that moves, which is worse than one that stays put.
+   */
+  .aurora.aurora-soft::after {
+    content: none;
+  }
+  .aurora.aurora-soft::before {
+    width: 128%;
+    height: 46rem;
+    top: -22rem;
+    left: -14%;
+    opacity: 0.9;
+    filter: blur(96px);
+    background: radial-gradient(ellipse at 50% 50%, var(--phase-glow), transparent 70%);
+    animation: none;
   }
 
   /* --- Surfaces --------------------------------------------------------- */
@@ -523,7 +746,9 @@
     position: relative;
     isolation: isolate;
     border-radius: var(--radius-2xl);
-    background: color-mix(in oklab, var(--card) 88%, var(--phase-bg));
+    /* background-color, not the `background` shorthand: the shorthand would
+       reset the background-image that .lift's pointer glow paints below. */
+    background-color: color-mix(in oklab, var(--card) 88%, var(--phase-bg));
     box-shadow: var(--elev-1);
     transition:
       box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1),
@@ -551,7 +776,7 @@
     mask-composite: exclude;
   }
   .panel-glass {
-    background: color-mix(in oklab, var(--card) 62%, transparent);
+    background-color: color-mix(in oklab, var(--card) 62%, transparent);
     backdrop-filter: blur(16px) saturate(1.4);
     -webkit-backdrop-filter: blur(16px) saturate(1.4);
   }
@@ -569,6 +794,58 @@
     box-shadow:
       var(--elev-2),
       0 0 0 1px color-mix(in oklab, var(--phase-accent) 30%, transparent);
+  }
+
+  /*
+   * Pointer glow. One delegated pointermove writes --px/--py on whichever
+   * .lift the cursor is over, and the compositor paints a soft accent pool
+   * under it. The default --py of -40% parks the pool above the card, so a
+   * surface the pointer has never touched shows nothing at all.
+   *
+   * Scoped to .lift, so it lands on the cards a reader can act on and leaves
+   * the header, the portrait plate and the contact panel alone.
+   */
+  @media (hover: hover) and (pointer: fine) {
+    .lift {
+      background-image: radial-gradient(
+        16rem circle at var(--px, 50%) var(--py, -40%),
+        color-mix(in oklab, var(--phase-accent) 10%, transparent),
+        transparent 72%
+      );
+    }
+  }
+
+  /*
+   * Scroll-spy indicator. One pill that *travels* between the links rather
+   * than one per link switching on: continuity is the whole point, because a
+   * reader tracks a moving object and merely notices a blinking one.
+   * --nav-x / --nav-w come from the measured active link; `data-ready` holds
+   * the first placement still so the pill never flies in from the origin.
+   */
+  .nav-indicator {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    width: var(--nav-w, 0px);
+    border-radius: 9999px;
+    background-color: var(--phase-accent-soft);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--phase-accent) 20%, transparent);
+    transform: translate3d(var(--nav-x, 0px), 0, 0);
+    opacity: 0;
+    pointer-events: none;
+  }
+  [data-nav-ready] .nav-indicator {
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-nav-settled] .nav-indicator {
+      transition:
+        transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        width 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.3s ease,
+        background-color 0.45s ease;
+    }
   }
 
   /* A light sweep that crosses the surface once on hover. */
@@ -662,17 +939,6 @@
   }
 }
 
-/* Per-item scroll reveal (the section-level one is `.reveal`). */
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .reveal-item {
-      animation: reveal-in linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 45%;
-    }
-  }
-}
-
 @keyframes drift-a {
   to {
     transform: translate3d(8rem, 3rem, 0) scale(1.15);
@@ -728,7 +994,7 @@
    * background depth instead of a single tiling pattern.
    */
   .bg-dots {
-    background-image: radial-gradient(var(--grid-line) 1px, transparent 1.25px);
+    background-image: radial-gradient(var(--grid-line) 0.75px, transparent 1.75px);
     background-size: var(--dot-size, 22px) var(--dot-size, 22px);
     -webkit-mask-image: var(--dot-mask, radial-gradient(ellipse 80% 70% at 50% 0%, #000 5%, transparent 100%));
     mask-image: var(--dot-mask, radial-gradient(ellipse 80% 70% at 50% 0%, #000 5%, transparent 100%));
@@ -867,6 +1133,184 @@
   }
 }
 
+/* ===========================================================================
+ * Convolutional field (hero)
+ *
+ * The architecture diagram behind the fold. Every value here derives from the
+ * palette the rest of the page already uses - `--phase-accent` and nothing
+ * else - so the diagram re-tints itself across the five time-of-day themes
+ * and both schemes, and the hero introduces no colour of its own.
+ *
+ * Four strengths of one hue, and that is the entire palette: resting edges
+ * are the faintest marks on the page, the map outlines sit a step above them,
+ * the stage labels a step above those, and only the kernel patches and the
+ * travelling activations are drawn at full accent. A diagram painted at one
+ * uniform strength reads as a texture; graded like this it reads as a system
+ * with something moving through it.
+ * ========================================================================= */
+
+@layer components {
+  /*
+   * The band the diagram sits in: a full-bleed plate at the foot of the hero,
+   * separated from the content above by a hairline and the faintest wash of
+   * the accent. Enough to read as a figure with a caption, not so much that
+   * it becomes a second section.
+   */
+  .neural-band {
+    border-top: 1px solid color-mix(in oklab, var(--border) 80%, transparent);
+    background-image: linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--phase-accent) 4%, transparent),
+      transparent 72%
+    );
+  }
+
+  /*
+   * Figure strengths, not watermark strengths.
+   *
+   * While the diagram sat behind live type every value here was a compromise
+   * with legibility, and it lost: readable enough and it fought the headline,
+   * quiet enough and it was invisible. Nothing overlaps it in the band, so
+   * each strength is now chosen for the drawing alone.
+   */
+  .neural {
+    --neural-edge: color-mix(in oklab, var(--phase-accent) 32%, transparent);
+    --neural-line: color-mix(in oklab, var(--phase-accent) 52%, transparent);
+    --neural-node: color-mix(in oklab, var(--phase-accent) 62%, transparent);
+    --neural-wash: color-mix(in oklab, var(--phase-accent) 9%, transparent);
+    overflow: visible;
+  }
+  /* Dark canvases swallow a thin stroke, so the whole ramp steps up. */
+  .dark .neural {
+    --neural-edge: color-mix(in oklab, var(--phase-accent) 40%, transparent);
+    --neural-line: color-mix(in oklab, var(--phase-accent) 62%, transparent);
+    --neural-node: color-mix(in oklab, var(--phase-accent) 72%, transparent);
+    --neural-wash: color-mix(in oklab, var(--phase-accent) 13%, transparent);
+  }
+  /* The drawing is sized by width, so on a wide monitor it would grow into a
+     slab. Capped, and centred in the band. */
+  .neural {
+    max-width: 96rem;
+    margin-inline: auto;
+  }
+
+  /* Receptive-field cones, the flatten fan and the dense edges. */
+  .neural-edges path {
+    fill: none;
+    stroke: var(--neural-edge);
+    stroke-width: 1;
+  }
+
+  /* One slab of a feature-map volume. Filled, barely: an unfilled stack reads
+     as a pile of frames, and the fill is what makes it read as depth. */
+  .neural-map {
+    fill: var(--neural-wash);
+    stroke: var(--neural-edge);
+    stroke-width: 1;
+  }
+  .neural-map-front {
+    stroke: var(--neural-line);
+  }
+  /* The input raster's rules. */
+  .neural-grid {
+    fill: none;
+    stroke: var(--neural-edge);
+    stroke-width: 0.75;
+  }
+
+  /* The patch being convolved, and the cell it produces. */
+  .neural-kernel {
+    fill: color-mix(in oklab, var(--phase-accent) 24%, transparent);
+    stroke: var(--phase-accent);
+    stroke-width: 1.25;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .neural-kernel-pair {
+      animation: neural-breathe 4.6s ease-in-out infinite;
+      animation-delay: var(--node-delay, 0s);
+    }
+  }
+
+  /*
+   * A travelling activation. The dash is 14 units of a path normalised to
+   * 100, so it reads as a pulse of the same length however long the edge is,
+   * and the offset carries it from source to target.
+   */
+  .neural-signals path {
+    fill: none;
+    stroke: var(--phase-accent);
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-dasharray: 14 100;
+    stroke-dashoffset: 114;
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .neural-signals path {
+      animation: neural-signal var(--signal-duration, 3.4s) linear infinite;
+      animation-delay: var(--signal-delay, 0s);
+    }
+  }
+
+  .neural-node {
+    fill: var(--neural-node);
+  }
+  .neural-node-live {
+    fill: color-mix(in oklab, var(--phase-accent) 82%, transparent);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .neural-node-live {
+      animation: neural-breathe 4.2s ease-in-out infinite;
+      animation-delay: var(--node-delay, 0s);
+    }
+  }
+
+  /* Stage names. Mono, like every other piece of metadata on this site, and
+     the reason the shape reads as a convolutional network rather than as
+     decoration. */
+  .neural-labels text {
+    fill: var(--neural-line);
+    font-family: var(--font-mono), ui-monospace, monospace;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+  }
+}
+
+@keyframes neural-signal {
+  /* Held invisible at both ends: a pulse that pops into being mid-edge and
+     vanishes at the next node is what makes a loop look like a loop. */
+  0% {
+    stroke-dashoffset: 114;
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.9;
+  }
+  82% {
+    opacity: 0.9;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+@keyframes neural-breathe {
+  0%,
+  100% {
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media print {
+  .neural-band {
+    display: none !important;
+  }
+}
+
 @keyframes dot-ping {
   75%,
   100% {
@@ -877,11 +1321,94 @@
 
 @media print {
   .bg-dots,
-  .corner-ticks {
+  .corner-ticks,
+  .scroll-progress,
+  .nav-indicator {
     display: none !important;
   }
   .hud {
     border-color: #ccc;
     background: none;
+  }
+}
+
+/* ===========================================================================
+ * Chat
+ *
+ * Three small pieces the assistant needs and nothing else does: the caret that
+ * says an answer is still arriving, the animated ellipsis on a running tool,
+ * and a scrollbar quiet enough to sit inside a reading column. All three are
+ * drawn from the same accent and border tokens as the rest of the page, and
+ * all three stop moving under `prefers-reduced-motion`.
+ * ========================================================================= */
+
+@layer components {
+  /* A block caret, not a text cursor: it has to stay visible at the end of a
+     line of prose and after a card, where a thin I-beam disappears. */
+  .chat-caret {
+    display: inline-block;
+    width: 0.4375rem;
+    height: 1.05rem;
+    vertical-align: -0.15rem;
+    border-radius: 1px;
+    background-color: var(--phase-accent);
+    opacity: 0.9;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .chat-caret {
+      animation: chat-blink 1.1s steps(2, start) infinite;
+    }
+  }
+
+  /* Trailing dots that count up rather than fade: the width is animated in
+     four steps, so the text itself never reflows the line it sits on. */
+  .chat-ellipsis {
+    display: inline-block;
+    width: 1.25em;
+    text-align: left;
+  }
+  .chat-ellipsis::after {
+    content: "...";
+    display: inline-block;
+    overflow: hidden;
+    vertical-align: bottom;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .chat-ellipsis::after {
+      width: 0;
+      animation: chat-dots 1.4s steps(4, end) infinite;
+    }
+  }
+
+  .chat-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, var(--border) 85%, transparent) transparent;
+  }
+  .chat-scroll::-webkit-scrollbar {
+    width: 10px;
+  }
+  .chat-scroll::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 9999px;
+    background-clip: content-box;
+    background-color: color-mix(in oklab, var(--border) 85%, transparent);
+  }
+  .chat-scroll::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in oklab, var(--phase-accent) 35%, var(--border));
+  }
+}
+
+@keyframes chat-blink {
+  0%,
+  100% {
+    opacity: 0.9;
+  }
+  50% {
+    opacity: 0.1;
+  }
+}
+@keyframes chat-dots {
+  to {
+    width: 1.25em;
   }
 }

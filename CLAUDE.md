@@ -3,14 +3,16 @@
 @AGENTS.md
 
 ## Project
-A personal portfolio. Visitors are greeted by an interactive 3D robot "tour guide" that walks them through stations: About, Experience, Education, Projects, Skills, Contact. All content is resume data the single owner edits in a private admin dashboard. The site's theme follows the visitor's local time of day, with a manual override. A "Skip tour" classic 2D view doubles as the SEO and accessibility path.
+A personal portfolio, served as a single 2D site at `/`: About, Experience, Education, Projects, Skills, Contact, plus `/projects/[slug]` detail pages. All content is resume data the single owner edits in a private admin dashboard. The site's theme follows the visitor's local time of day (five phases), with a manual override.
+
+**The 3D robot tour was removed on 2026-12-08** at the owner's request, along with `src/three`, `src/store`, the tour panels, the `guide_script` table, and the three/R3F/drei/gsap/zustand dependencies. The old `/classic` URL permanently redirects to `/`. A full visual redesign is planned; the owner will specify the direction.
 
 - **Roadmap:** [prompt/phases.md](prompt/phases.md), 12 phases built **one per session**.
 - **Phase prompts:** `prompt/phase-N.md`. Each is the spec for its phase, including a Definition of done.
 - **Status and long-term context:** `.claude/memory/` (auto-loaded at session start; see below).
 
 ## Stack
-Next.js 16.5 (App Router in `src/app`, `cacheComponents: true`) · React 19.3 · TypeScript strict · Tailwind 4 · shadcn (base-nova on `@base-ui/react`, `cn` package) · Drizzle ORM + Neon Postgres (`neon-http`, snake_case) · zod v4 · Auth.js v5 (Phase 2) · UploadThing (Phase 4) · React Three Fiber + drei (Phase 8+).
+Next.js 16.5 (App Router in `src/app`, `cacheComponents: true`) · React 19.3 · TypeScript strict · Tailwind 4 · shadcn (base-nova on `@base-ui/react`, `cn` package) · Drizzle ORM + Neon Postgres (`neon-http`, snake_case) · zod v4 · Auth.js v5 (Phase 2) · UploadThing (Phase 4).
 
 ## Commands (pnpm only)
 | Task | Command |

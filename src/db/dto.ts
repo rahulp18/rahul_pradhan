@@ -4,7 +4,6 @@ import type {
   Certification,
   Education,
   Experience,
-  GuideScript,
   Profile,
   Project,
   Skill,
@@ -14,7 +13,6 @@ import type {
   PublicCertification,
   PublicEducation,
   PublicExperience,
-  PublicGuideScript,
   PublicProfile,
   PublicProject,
   PublicSkill,
@@ -40,7 +38,10 @@ export function toPublicProfile(r: Profile): PublicProfile {
   };
 }
 
-export function toPublicExperience(r: Experience): PublicExperience {
+export function toPublicExperience(
+  r: Experience,
+  skills: PublicSkill[] = [],
+): PublicExperience {
   return {
     id: r.id,
     company: r.company,
@@ -55,6 +56,7 @@ export function toPublicExperience(r: Experience): PublicExperience {
     description: r.description,
     highlights: r.highlights,
     techStack: r.techStack,
+    skills,
   };
 }
 
@@ -73,7 +75,10 @@ export function toPublicEducation(r: Education): PublicEducation {
   };
 }
 
-export function toPublicProject(r: Project): PublicProject {
+export function toPublicProject(
+  r: Project,
+  skills: PublicSkill[] = [],
+): PublicProject {
   return {
     id: r.id,
     slug: r.slug,
@@ -83,6 +88,7 @@ export function toPublicProject(r: Project): PublicProject {
     coverUrl: r.coverUrl,
     gallery: r.gallery.map((g) => ({ url: g.url, alt: g.alt ?? "" })),
     techStack: r.techStack,
+    skills,
     repoUrl: r.repoUrl,
     liveUrl: r.liveUrl,
     featured: r.featured,
@@ -131,6 +137,20 @@ export function toPublicAchievement(r: Achievement): PublicAchievement {
   };
 }
 
-export function toPublicGuideScript(r: GuideScript): PublicGuideScript {
-  return { station: r.station, title: r.title, lines: r.lines };
+/**
+ * Free-text tags that no linked skill already covers.
+ *
+ * Linked skills are the canonical list, so a `techStack` entry naming the same
+ * thing would read as a duplicate chip. Compared case- and separator-insensitively
+ * so "Node.js" and "nodejs" count as one.
+ */
+export function extraTechTags(techStack: string[], skills: PublicSkill[]): string[] {
+  const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const covered = new Set(skills.map((s) => norm(s.name)));
+  return techStack.filter((t) => !covered.has(norm(t)));
+}
+
+/** Linked skill names first, then the tags they do not already cover. */
+export function techNames(techStack: string[], skills: PublicSkill[]): string[] {
+  return [...skills.map((s) => s.name), ...extraTechTags(techStack, skills)];
 }

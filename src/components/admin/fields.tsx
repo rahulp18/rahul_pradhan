@@ -3,7 +3,9 @@
 import { useId, useState, type ReactNode } from "react";
 import { useController, useFormContext } from "react-hook-form";
 import ReactMarkdown from "react-markdown";
-import { ArrowDownIcon, ArrowUpIcon, PlusIcon, XIcon } from "lucide-react";
+import Link from "next/link";
+import { ArrowDownIcon, ArrowUpIcon, CheckIcon, PlusIcon, XIcon } from "lucide-react";
+import { SKILL_CATEGORIES } from "@/lib/admin-options";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -400,6 +402,139 @@ export function LinesField({
           {addLabel}
         </Button>
       </div>
+    </Shell>
+  );
+}
+
+export type SkillOptionItem = { id: string; name: string; category: string };
+
+/**
+ * Multi-select for linking existing skills to a project or a role.
+ *
+ * Skills are a controlled vocabulary, so this never creates one: it only
+ * links what the Skills page already holds. Selected skills stay pinned at
+ * the top so the answer to "what did I pick" never requires scrolling the
+ * catalogue, and the catalogue itself is grouped by category and filterable.
+ */
+export function SkillPickerField({
+  name,
+  label,
+  description,
+  options,
+  manageHref = "/admin/skills",
+}: BaseProps & { options: SkillOptionItem[]; manageHref?: string }) {
+  const { field, error, id } = useField(name);
+  const [query, setQuery] = useState("");
+  const selectedIds: string[] = Array.isArray(field.value) ? (field.value as string[]) : [];
+
+  const byId = new Map(options.map((o) => [o.id, o]));
+  const selected = selectedIds.map((sid) => byId.get(sid)).filter((o) => o !== undefined);
+  const chosen = new Set(selectedIds);
+
+  function toggle(skillId: string) {
+    field.onChange(
+      chosen.has(skillId) ? selectedIds.filter((x) => x !== skillId) : [...selectedIds, skillId],
+    );
+  }
+
+  const q = query.trim().toLowerCase();
+  const groups = SKILL_CATEGORIES.map((c) => ({
+    label: c.label,
+    items: options.filter(
+      (o) => o.category === c.value && (!q || o.name.toLowerCase().includes(q)),
+    ),
+  })).filter((g) => g.items.length > 0);
+
+  return (
+    <Shell id={id} label={label} description={description} error={error}>
+      {options.length === 0 ? (
+        <p className="rounded-lg border border-dashed px-3 py-6 text-center text-sm text-muted-foreground">
+          No skills yet.{" "}
+          <Link href={manageHref} className="font-medium text-foreground underline underline-offset-4">
+            Add some on the Skills page
+          </Link>{" "}
+          to link them here.
+        </p>
+      ) : (
+        <div className="flex flex-col gap-3">
+          <div
+            className="flex min-h-10 flex-wrap items-center gap-1.5 rounded-lg border bg-muted/40 px-2 py-2"
+            aria-live="polite"
+          >
+            {selected.length === 0 ? (
+              <span className="px-1 text-xs text-muted-foreground">No skills linked yet</span>
+            ) : (
+              selected.map((o) => (
+                <span
+                  key={o.id}
+                  className="inline-flex items-center gap-1 rounded-md bg-background px-2 py-0.5 text-xs shadow-sm ring-1 ring-border"
+                >
+                  {o.name}
+                  <button
+                    type="button"
+                    aria-label={`Unlink ${o.name}`}
+                    onClick={() => toggle(o.id)}
+                    className="rounded outline-none hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <XIcon className="size-3" />
+                  </button>
+                </span>
+              ))
+            )}
+          </div>
+
+          <Input
+            id={id}
+            value={query}
+            placeholder="Filter skills…"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={describedBy(id, description, error)}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              // Enter filters; it must never submit the surrounding form.
+              if (e.key === "Enter") e.preventDefault();
+            }}
+          />
+
+          <div className="max-h-72 space-y-3 overflow-y-auto rounded-lg border p-3">
+            {groups.length === 0 ? (
+              <p className="py-4 text-center text-sm text-muted-foreground">
+                No skill matches “{query}”.
+              </p>
+            ) : (
+              groups.map((g) => (
+                <div key={g.label} className="space-y-1.5">
+                  <p className="text-[0.6875rem] font-medium tracking-wide text-muted-foreground uppercase">
+                    {g.label}
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {g.items.map((o) => {
+                      const on = chosen.has(o.id);
+                      return (
+                        <button
+                          key={o.id}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => toggle(o.id)}
+                          className={cn(
+                            "inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                            on
+                              ? "border-primary bg-primary text-primary-foreground"
+                              : "border-border bg-background hover:border-primary/40 hover:bg-muted",
+                          )}
+                        >
+                          {on ? <CheckIcon className="size-3" aria-hidden /> : null}
+                          {o.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
     </Shell>
   );
 }

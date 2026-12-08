@@ -27,7 +27,6 @@ async function Dashboard() {
     { href: "/admin/skills", label: "Skills", n: counts.skills },
     { href: "/admin/certifications", label: "Certifications", n: counts.certifications },
     { href: "/admin/achievements", label: "Achievements", n: counts.achievements },
-    { href: "/admin/guide", label: "Guide stations", n: counts.guide },
   ];
 
   return (

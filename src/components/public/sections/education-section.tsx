@@ -16,7 +16,7 @@ export function EducationSection({ education }: { education: PublicEducation[] }
       lead="Where the fundamentals came from."
       meta={`${education.length} ${education.length === 1 ? "institution" : "institutions"}`}
     >
-      <ul className="grid gap-5 sm:grid-cols-2">
+      <ul className="stagger grid gap-5 sm:grid-cols-2">
         {education.map((e) => (
           <li key={e.id} className="panel lift sheen reveal-item relative overflow-hidden p-5 sm:p-6">
             <GraduationCapIcon

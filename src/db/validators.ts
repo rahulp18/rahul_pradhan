@@ -1,9 +1,5 @@
 import { z } from "zod";
-import {
-  employmentTypeEnum,
-  skillCategoryEnum,
-  stationEnum,
-} from "./schema";
+import { employmentTypeEnum, skillCategoryEnum } from "./schema";
 
 const str = (max: number) => z.string().trim().min(1).max(max);
 const optStr = (max: number) =>
@@ -29,6 +25,12 @@ const optDate = z
   .transform((v) => (v ? v : undefined));
 const sortOrder = z.number().int().default(0);
 const textList = z.array(z.string().trim().min(1)).default([]);
+/** Linked skill ids. Deduplicated here so the DB never sees a repeat key. */
+const skillIdList = z
+  .array(z.uuid())
+  .max(100)
+  .default([])
+  .transform((ids) => [...new Set(ids)]);
 
 type WithRange = { startDate?: string; endDate?: string };
 const endAfterStart = (v: WithRange) =>
@@ -92,6 +94,7 @@ export const experienceBase = z.object({
 export const experienceSchema = experienceBase.refine(endAfterStart, rangeIssue);
 export const experienceFormSchema = experienceBase
   .omit({ logoUrl: true, logoKey: true, sortOrder: true })
+  .extend({ skillIds: skillIdList })
   .refine(endAfterStart, rangeIssue);
 
 // ---- Education ----
@@ -146,6 +149,7 @@ export const projectBase = z.object({
 export const projectSchema = projectBase.refine(endAfterStart, rangeIssue);
 export const projectFormSchema = projectBase
   .omit({ coverUrl: true, coverKey: true, gallery: true, sortOrder: true })
+  .extend({ skillIds: skillIdList })
   .refine(endAfterStart, rangeIssue);
 
 // ---- Skill ----
@@ -190,19 +194,6 @@ export const achievementBase = z.object({
 export const achievementSchema = achievementBase;
 export const achievementFormSchema = achievementBase.omit({ sortOrder: true });
 
-// ---- Guide script ----
-export const guideScriptBase = z.object({
-  station: z.enum(stationEnum.enumValues),
-  title: str(100),
-  lines: textList,
-  sortOrder,
-});
-export const guideScriptSchema = guideScriptBase;
-export const guideScriptFormSchema = guideScriptBase.omit({
-  station: true,
-  sortOrder: true,
-});
-
 export const reorderSchema = z.object({
   ids: z.array(z.uuid()).min(1).max(500),
 });
@@ -214,7 +205,6 @@ export type ProjectInput = z.infer<typeof projectSchema>;
 export type SkillInput = z.infer<typeof skillSchema>;
 export type CertificationInput = z.infer<typeof certificationSchema>;
 export type AchievementInput = z.infer<typeof achievementSchema>;
-export type GuideScriptInput = z.infer<typeof guideScriptSchema>;
 
 export type ProfileFormInput = z.input<typeof profileFormSchema>;
 export type ProfileFormValues = z.output<typeof profileFormSchema>;
@@ -230,6 +220,4 @@ export type CertificationFormInput = z.input<typeof certificationFormSchema>;
 export type CertificationFormValues = z.output<typeof certificationFormSchema>;
 export type AchievementFormInput = z.input<typeof achievementFormSchema>;
 export type AchievementFormValues = z.output<typeof achievementFormSchema>;
-export type GuideScriptFormInput = z.input<typeof guideScriptFormSchema>;
-export type GuideScriptFormValues = z.output<typeof guideScriptFormSchema>;
 export type ReorderInput = z.infer<typeof reorderSchema>;

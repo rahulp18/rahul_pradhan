@@ -24,14 +24,6 @@ const timestamps = {
     .$onUpdate(() => new Date()),
 };
 
-export const stationEnum = pgEnum("station", [
-  "about",
-  "experience",
-  "education",
-  "projects",
-  "skills",
-  "contact",
-]);
 export const skillCategoryEnum = pgEnum("skill_category", [
   "language",
   "frontend",
@@ -50,7 +42,6 @@ export const employmentTypeEnum = pgEnum("employment_type", [
   "freelance",
 ]);
 
-export type Station = (typeof stationEnum.enumValues)[number];
 export type SkillCategory = (typeof skillCategoryEnum.enumValues)[number];
 export type EmploymentType = (typeof employmentTypeEnum.enumValues)[number];
 
@@ -173,6 +164,48 @@ export const skill = pgTable(
   ],
 );
 
+/**
+ * Links a project to skills from the `skill` table.
+ *
+ * This is the canonical, deduplicated capability list for a project; the
+ * free-text `project.techStack` stays for tags that are not tracked skills.
+ * Both sides cascade: deleting a project or a skill clears its links.
+ */
+export const projectSkill = pgTable(
+  "project_skill",
+  {
+    projectId: uuid()
+      .notNull()
+      .references(() => project.id, { onDelete: "cascade" }),
+    skillId: uuid()
+      .notNull()
+      .references(() => skill.id, { onDelete: "cascade" }),
+    ...timestamps,
+  },
+  (t) => [
+    primaryKey({ columns: [t.projectId, t.skillId] }),
+    index("project_skill_skill_id_idx").on(t.skillId),
+  ],
+);
+
+/** Links an experience (company/role) to skills. See `projectSkill`. */
+export const experienceSkill = pgTable(
+  "experience_skill",
+  {
+    experienceId: uuid()
+      .notNull()
+      .references(() => experience.id, { onDelete: "cascade" }),
+    skillId: uuid()
+      .notNull()
+      .references(() => skill.id, { onDelete: "cascade" }),
+    ...timestamps,
+  },
+  (t) => [
+    primaryKey({ columns: [t.experienceId, t.skillId] }),
+    index("experience_skill_skill_id_idx").on(t.skillId),
+  ],
+);
+
 export const certification = pgTable("certification", {
   id: uuid().primaryKey().defaultRandom(),
   name: varchar({ length: 200 }).notNull(),
@@ -195,14 +228,51 @@ export const achievement = pgTable("achievement", {
   ...timestamps,
 });
 
-export const guideScript = pgTable("guide_script", {
-  id: uuid().primaryKey().defaultRandom(),
-  station: stationEnum().notNull().unique(),
-  title: varchar({ length: 100 }).notNull(),
-  lines: text().array().notNull().default(emptyTextArray),
-  sortOrder: integer().notNull().default(0),
-  ...timestamps,
-});
+// ---- AI assistant (Phase 16) ----
+
+export const chatRateScopeEnum = pgEnum("chat_rate_scope", ["ip", "global"]);
+export const chatRateBucketEnum = pgEnum("chat_rate_bucket", ["minute", "day"]);
+
+export type ChatRateScope = (typeof chatRateScopeEnum.enumValues)[number];
+export type ChatRateBucket = (typeof chatRateBucketEnum.enumValues)[number];
+
+/**
+ * Fixed-window counters for the public /api/chat endpoint.
+ *
+ * Postgres rather than memory: on serverless each instance would keep its own
+ * counts and reset on restart, which is no limit at all. One atomic
+ * `INSERT ... ON CONFLICT DO UPDATE SET count = count + 1 RETURNING count`
+ * per message both increments and reads, so two concurrent requests cannot
+ * both read the pre-increment value.
+ *
+ * `subject` is sha256(ip + CHAT_IP_SALT) for scope "ip", and the literal
+ * "global" for scope "global" (the account-wide daily cost cap). Raw visitor
+ * IPs are never written here.
+ *
+ * Rows are disposable: a sweep deletes anything older than 48h.
+ */
+export const chatRateLimit = pgTable(
+  "chat_rate_limit",
+  {
+    scope: chatRateScopeEnum().notNull(),
+    /** sha256 hex digest, or "global". */
+    subject: varchar({ length: 64 }).notNull(),
+    bucket: chatRateBucketEnum().notNull(),
+    /** Start of the window, truncated to the bucket size. */
+    windowStart: timestamp({ withTimezone: true }).notNull(),
+    count: integer().notNull().default(0),
+    updatedAt: timestamp({ withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (t) => [
+    primaryKey({ columns: [t.scope, t.subject, t.bucket, t.windowStart] }),
+    // Supports the sweep that drops expired windows.
+    index("chat_rate_limit_window_start_idx").on(t.windowStart),
+    check("chat_rate_limit_count_non_negative", sql`${t.count} >= 0`),
+  ],
+);
 
 export type Profile = typeof profile.$inferSelect;
 export type NewProfile = typeof profile.$inferInsert;
@@ -214,12 +284,16 @@ export type Project = typeof project.$inferSelect;
 export type NewProject = typeof project.$inferInsert;
 export type Skill = typeof skill.$inferSelect;
 export type NewSkill = typeof skill.$inferInsert;
+export type ProjectSkill = typeof projectSkill.$inferSelect;
+export type NewProjectSkill = typeof projectSkill.$inferInsert;
+export type ExperienceSkill = typeof experienceSkill.$inferSelect;
+export type NewExperienceSkill = typeof experienceSkill.$inferInsert;
 export type Certification = typeof certification.$inferSelect;
 export type NewCertification = typeof certification.$inferInsert;
 export type Achievement = typeof achievement.$inferSelect;
 export type NewAchievement = typeof achievement.$inferInsert;
-export type GuideScript = typeof guideScript.$inferSelect;
-export type NewGuideScript = typeof guideScript.$inferInsert;
+export type ChatRateLimit = typeof chatRateLimit.$inferSelect;
+export type NewChatRateLimit = typeof chatRateLimit.$inferInsert;
 
 // ---- Auth.js ----
 // Column keys must match @auth/drizzle-adapter exactly; snake_case casing maps them to DB columns.

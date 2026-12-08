@@ -16,30 +16,39 @@ import {
   nextSortOrder,
   reorderInTransaction,
 } from "./_lib";
+import { setExperienceSkills } from "./_skill-links";
 import { deleteUploadedFiles } from "@/server/uploadthing/utapi";
 
 const idSchema = z.uuid();
 
 const create = adminAction(
   experienceFormSchema,
-  async (data) => {
-    const [row] = await db
-      .insert(experience)
-      .values({ ...data, sortOrder: await nextSortOrder(experience) })
-      .returning({ id: experience.id });
-    return { id: row.id };
+  async ({ skillIds, ...data }) => {
+    const sortOrder = await nextSortOrder(experience);
+    const id = await db.transaction(async (tx) => {
+      const [row] = await tx
+        .insert(experience)
+        .values({ ...data, sortOrder })
+        .returning({ id: experience.id });
+      await setExperienceSkills(tx, row.id, skillIds);
+      return row.id;
+    });
+    return { id };
   },
 );
 
 const update = adminAction(
   z.object({ id: idSchema, data: experienceFormSchema }),
-  async ({ id, data }) => {
-    const rows = await db
-      .update(experience)
-      .set(fillNull(data, ["location", "companyUrl", "endDate", "description"] as const))
-      .where(eq(experience.id, id))
-      .returning({ id: experience.id });
-    if (rows.length === 0) throw new ActionError("Not found.");
+  async ({ id, data: { skillIds, ...data } }) => {
+    await db.transaction(async (tx) => {
+      const rows = await tx
+        .update(experience)
+        .set(fillNull(data, ["location", "companyUrl", "endDate", "description"] as const))
+        .where(eq(experience.id, id))
+        .returning({ id: experience.id });
+      if (rows.length === 0) throw new ActionError("Not found.");
+      await setExperienceSkills(tx, id, skillIds);
+    });
   },
 );
 

@@ -1,4 +1,4 @@
-import type { EmploymentType, SkillCategory, Station } from "./schema";
+import type { EmploymentType, SkillCategory } from "./schema";
 
 /** Public, serializable shapes. No upload keys, timestamps, or private fields. */
 
@@ -27,7 +27,10 @@ export type PublicExperience = {
   endDate: string | null;
   description: string | null;
   highlights: string[];
+  /** Free-text tags the owner typed. May overlap `skills`; dedupe on display. */
   techStack: string[];
+  /** Skills linked from the Skills catalogue, in the owner's skill order. */
+  skills: PublicSkill[];
 };
 
 export type PublicEducation = {
@@ -51,7 +54,10 @@ export type PublicProject = {
   description: string | null;
   coverUrl: string | null;
   gallery: { url: string; alt: string }[];
+  /** Free-text tags the owner typed. May overlap `skills`; dedupe on display. */
   techStack: string[];
+  /** Skills linked from the Skills catalogue, in the owner's skill order. */
+  skills: PublicSkill[];
   repoUrl: string | null;
   liveUrl: string | null;
   featured: boolean;
@@ -85,12 +91,6 @@ export type PublicAchievement = {
   url: string | null;
 };
 
-export type PublicGuideScript = {
-  station: Station;
-  title: string;
-  lines: string[];
-};
-
 export type PublicSkillGroup = {
   category: SkillCategory;
   label: string;
@@ -106,7 +106,6 @@ export type PublicPortfolio = {
   skillsByCategory: PublicSkillGroup[];
   certifications: PublicCertification[];
   achievements: PublicAchievement[];
-  guide: PublicGuideScript[];
   /** ISO timestamp of when this cache entry was computed. */
   generatedAt: string;
 };

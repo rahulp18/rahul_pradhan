@@ -23,7 +23,7 @@ export function ContactSection({ profile }: { profile: PublicProfile }) {
       title="Let’s work together"
       meta={profile.availableForWork ? "channel open" : "channel open · not searching"}
     >
-      <div className="panel bg-grain relative isolate overflow-hidden rounded-3xl shadow-[var(--elev-2)]">
+      <div className="panel reveal-item bg-grain relative isolate overflow-hidden rounded-3xl shadow-[var(--elev-2)]">
         <div aria-hidden className="aurora -z-10 opacity-80" />
         <div
           aria-hidden

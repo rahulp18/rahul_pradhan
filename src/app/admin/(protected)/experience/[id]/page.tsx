@@ -7,7 +7,7 @@ import { FormSkeleton } from "@/components/admin/entity-list";
 import { DeleteButton } from "@/components/admin/delete-button";
 import { ExperienceForm } from "@/components/admin/forms/experience-form";
 import { experienceDefaults } from "@/lib/admin-defaults";
-import { getExperience } from "@/server/admin/queries";
+import { getExperience, listSkillOptions } from "@/server/admin/queries";
 import { deleteExperience } from "@/server/actions/experience";
 
 export default function EditExperiencePage({
@@ -25,7 +25,7 @@ export default function EditExperiencePage({
 async function Editor({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
-  const row = await getExperience(id);
+  const [row, skillOptions] = await Promise.all([getExperience(id), listSkillOptions()]);
   if (!row) notFound();
   return (
     <>
@@ -43,6 +43,7 @@ async function Editor({ params }: { params: Promise<{ id: string }> }) {
         key={row.updatedAt.toISOString()}
         id={id}
         defaultValues={experienceDefaults(row)}
+        skillOptions={skillOptions}
       />
       <LogoUpload entity="experience" id={id} url={row.logoUrl} />
     </>

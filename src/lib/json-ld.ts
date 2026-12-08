@@ -1,4 +1,5 @@
 import type { PublicPortfolio, PublicProject } from "@/db/public-types";
+import { techNames } from "@/db/dto";
 
 type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 type JsonObject = { [key: string]: Json };
@@ -58,7 +59,7 @@ export function personJsonLd(portfolio: PublicPortfolio, siteUrl: string): JsonO
     name: profile.fullName,
     jobTitle: profile.headline,
     description: truncate(markdownToPlain(profile.bio), 300),
-    url: `${siteUrl}/classic`,
+    url: siteUrl,
     image: profile.avatarUrl,
     email: profile.email ? `mailto:${profile.email}` : null,
     address: profile.location ? { "@type": "PostalAddress", addressLocality: profile.location } : null,
@@ -84,7 +85,7 @@ export function projectJsonLd(
     image: project.coverUrl,
     author: authorName ? { "@type": "Person", name: authorName } : null,
     codeRepository: project.repoUrl,
-    keywords: project.techStack,
+    keywords: techNames(project.techStack, project.skills),
     dateCreated: project.startDate,
   });
   return (result as JsonObject | undefined) ?? {};

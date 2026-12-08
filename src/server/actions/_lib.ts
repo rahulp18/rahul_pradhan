@@ -101,7 +101,7 @@ export async function nextSortOrder(
   return Number(row?.next ?? 0);
 }
 
-type Tx = Parameters<Parameters<DB["transaction"]>[0]>[0];
+export type Tx = Parameters<Parameters<DB["transaction"]>[0]>[0];
 
 /**
  * Sets sortOrder = index for each id in one transaction. `update` must return

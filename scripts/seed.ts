@@ -11,7 +11,6 @@ import type {
   NewCertification,
   NewEducation,
   NewExperience,
-  NewGuideScript,
   NewProject,
   NewSkill,
 } from "../src/db/schema";
@@ -25,7 +24,8 @@ async function main() {
   const t = schema;
 
   console.log("Clearing existing content...");
-  await db.delete(t.guideScript);
+  await db.delete(t.projectSkill);
+  await db.delete(t.experienceSkill);
   await db.delete(t.achievement);
   await db.delete(t.certification);
   await db.delete(t.skill);
@@ -192,6 +192,60 @@ async function main() {
   ];
   await db.insert(t.skill).values(skills);
 
+  console.log("Linking skills to experience and projects...");
+  // Seeded links mirror each row's techStack so a fresh database demonstrates
+  // the relation. The public site hides a tech tag that a linked skill covers,
+  // so overlap here is intentional, not duplication.
+  const skillIdByName = new Map(
+    (await db.select({ id: t.skill.id, name: t.skill.name }).from(t.skill)).map(
+      (r) => [r.name, r.id] as const,
+    ),
+  );
+  const experienceIdByCompany = new Map(
+    (
+      await db
+        .select({ id: t.experience.id, company: t.experience.company })
+        .from(t.experience)
+    ).map((r) => [r.company, r.id] as const),
+  );
+  const projectIdBySlug = new Map(
+    (await db.select({ id: t.project.id, slug: t.project.slug }).from(t.project)).map(
+      (r) => [r.slug, r.id] as const,
+    ),
+  );
+
+  const resolve = (names: string[]): string[] =>
+    names.map((n) => {
+      const id = skillIdByName.get(n);
+      if (!id) throw new Error(`Seed links name an unknown skill: ${n}`);
+      return id;
+    });
+
+  const experienceLinks: Record<string, string[]> = {
+    "Example Labs": ["TypeScript", "Next.js", "PostgreSQL", "Vercel"],
+    "Sample Systems": ["React", "Node.js", "AWS", "Docker"],
+    "Demo Startup": ["JavaScript", "React"],
+  };
+  const projectLinks: Record<string, string[]> = {
+    "portfolio-tour": ["Next.js", "TypeScript", "PostgreSQL"],
+    taskflow: ["React", "Node.js", "Redis"],
+    "cli-notes": ["Go"],
+    "weather-widget": ["TypeScript", "Tailwind CSS"],
+  };
+
+  const experienceSkillRows = Object.entries(experienceLinks).flatMap(([company, names]) => {
+    const experienceId = experienceIdByCompany.get(company);
+    if (!experienceId) throw new Error(`Seed links name an unknown company: ${company}`);
+    return resolve(names).map((skillId) => ({ experienceId, skillId }));
+  });
+  const projectSkillRows = Object.entries(projectLinks).flatMap(([slug, names]) => {
+    const projectId = projectIdBySlug.get(slug);
+    if (!projectId) throw new Error(`Seed links name an unknown project: ${slug}`);
+    return resolve(names).map((skillId) => ({ projectId, skillId }));
+  });
+  await db.insert(t.experienceSkill).values(experienceSkillRows);
+  await db.insert(t.projectSkill).values(projectSkillRows);
+
   console.log("Seeding certifications...");
   const certifications: NewCertification[] = [
     {
@@ -227,67 +281,6 @@ async function main() {
   ];
   await db.insert(t.achievement).values(achievements);
 
-  console.log("Seeding guide scripts...");
-  const guideScripts: NewGuideScript[] = [
-    {
-      station: "about",
-      title: "About Me",
-      lines: [
-        "Hi! I'm Rahul's guide. Let me show you around.",
-        "First stop: a quick intro to who Rahul is.",
-      ],
-      sortOrder: 0,
-    },
-    {
-      station: "experience",
-      title: "My Experience",
-      lines: [
-        "Here's where Rahul has worked.",
-        "He has shipped real products with real users.",
-        "Take a look at the highlights!",
-      ],
-      sortOrder: 1,
-    },
-    {
-      station: "education",
-      title: "My Education",
-      lines: [
-        "This is where Rahul learned the fundamentals.",
-        "Always learning, never done!",
-      ],
-      sortOrder: 2,
-    },
-    {
-      station: "projects",
-      title: "My Projects",
-      lines: [
-        "Now for the fun part: projects!",
-        "Each one taught Rahul something new.",
-        "Click any card to dive deeper.",
-      ],
-      sortOrder: 3,
-    },
-    {
-      station: "skills",
-      title: "My Skills",
-      lines: [
-        "These are the tools Rahul reaches for most.",
-        "The fuller the bar, the more comfortable he is.",
-      ],
-      sortOrder: 4,
-    },
-    {
-      station: "contact",
-      title: "Get in Touch",
-      lines: [
-        "That's the tour! Want to work together?",
-        "Say hello, Rahul would love to hear from you.",
-      ],
-      sortOrder: 5,
-    },
-  ];
-  await db.insert(t.guideScript).values(guideScripts);
-
   const tables = {
     profile: t.profile,
     experience: t.experience,
@@ -296,7 +289,6 @@ async function main() {
     skill: t.skill,
     certification: t.certification,
     achievement: t.achievement,
-    guide_script: t.guideScript,
   };
   console.log("\nRow counts:");
   for (const [name, table] of Object.entries(tables)) {

@@ -1,6 +1,6 @@
 
+import type { ReactNode } from "react";
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
-import { ArrowUpRight, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { MobileNav, type NavItem } from "./mobile-nav";
 import { PrimaryNav } from "./primary-nav";
@@ -9,10 +9,13 @@ export function SiteHeader({
   name,
   items,
   navBase = "",
+  action,
 }: {
   name: string;
   items: NavItem[];
   navBase?: string;
+  /** Page-specific control, rendered before the theme switcher. */
+  action?: ReactNode;
 }) {
   const initials = name
     .trim()
@@ -24,14 +27,23 @@ export function SiteHeader({
 
   return (
     <div className="sticky top-0 z-50 print:hidden">
-      {/* Background blur */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute bg  inset-x-0 top-0 h-24 bg-background/70 backdrop-blur-xl [mask-image:linear-gradient(to_bottom,#000_65%,transparent)]"
-      />
+      {/* Scrim. Hidden while you are at the top of the page - the hero's own
+          background, glow and network run up behind the bar, and anything
+          painted here would cover them. It fades in only once content is
+          scrolling underneath, and even then it is a gradient of the page's
+          own `--phase-bg`, never a tinted fill, so it has no visible edge. */}
+      <div aria-hidden="true" className="header-scrim" />
 
-      <div className="relative px-3 pt-3 sm:px-5 sm:pt-4">
-        <header className="panel mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-3 rounded-full border border-border/60 bg-background/85 px-3 shadow-[var(--elev-2)] backdrop-blur-2xl transition-colors duration-300 sm:h-16 sm:px-5">
+      {/* No surface of its own: no `.panel`, no border, no shadow, no blur.
+          The bar is just the nav sitting on whatever the page is painting
+          behind it, which on the home page is the hero's own background.
+          A floating card up here cut a pale rectangle out of the hero.
+
+          Height and top padding live in `globals.css` (.site-header-wrap /
+          .site-header) so the bar can condense once the hero is behind you;
+          Tailwind h-* utilities would win over that rule and freeze it. */}
+      <div className="site-header-wrap relative px-3 sm:px-5">
+        <header className="site-header mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-3 sm:px-5">
 
           {/* Brand */}
           <Link
@@ -58,22 +70,12 @@ export function SiteHeader({
           {/* Actions */}
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
 
-            <Link
-              href="/"
-              className="group inline-flex min-h-9 items-center gap-2 rounded-full bg-phase-accent px-3 text-xs font-semibold text-phase-accent-foreground shadow-[var(--elev-1)] outline-none transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[var(--elev-2)] focus-visible:ring-2 focus-visible:ring-ring/50 sm:min-h-10 sm:px-4 sm:text-sm"
-            >
-              <Sparkles className="size-3.5 transition-transform duration-300 group-hover:rotate-12 sm:size-4" />
-
-              <span className="hidden sm:inline">Explore 3D Tour</span>
-              <span className="sm:hidden">3D Tour</span>
-
-              <ArrowUpRight className="hidden size-3.5 opacity-70 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 sm:block" />
-            </Link>
+            {action}
 
             <ThemeSwitcher />
 
             <div className="md:hidden">
-              <MobileNav items={items} tourHref="/" />
+              <MobileNav items={items} />
             </div>
           </div>
         </header>

@@ -7,7 +7,7 @@ import { FormSkeleton } from "@/components/admin/entity-list";
 import { DeleteButton } from "@/components/admin/delete-button";
 import { ProjectForm } from "@/components/admin/forms/project-form";
 import { projectDefaults } from "@/lib/admin-defaults";
-import { getProject } from "@/server/admin/queries";
+import { getProject, listSkillOptions } from "@/server/admin/queries";
 import { deleteProject } from "@/server/actions/project";
 
 export default function EditProjectPage({
@@ -25,7 +25,7 @@ export default function EditProjectPage({
 async function Editor({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
-  const row = await getProject(id);
+  const [row, skillOptions] = await Promise.all([getProject(id), listSkillOptions()]);
   if (!row) notFound();
   return (
     <>
@@ -43,6 +43,7 @@ async function Editor({ params }: { params: Promise<{ id: string }> }) {
         key={row.updatedAt.toISOString()}
         id={id}
         defaultValues={projectDefaults(row)}
+        skillOptions={skillOptions}
       />
       <ProjectUploads id={id} coverUrl={row.coverUrl} gallery={row.gallery} />
     </>
