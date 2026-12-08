@@ -22,10 +22,13 @@ export function buildNavItems(p: PublicPortfolio, base = ""): NavItem[] {
 export function PublicShell({
   portfolio,
   navBase = "",
+  headerAction,
   children,
 }: {
   portfolio: PublicPortfolio;
   navBase?: string;
+  /** Optional control in the header's action row, left of the theme switcher. */
+  headerAction?: ReactNode;
   children: ReactNode;
 }) {
   const name = portfolio.profile?.fullName ?? "Portfolio";
@@ -41,7 +44,7 @@ export function PublicShell({
       >
         Skip to content
       </a>
-      <SiteHeader name={name} items={items} navBase={navBase} />
+      <SiteHeader name={name} items={items} navBase={navBase} action={headerAction} />
       <main id="main" className="flex-1">
         {children}
       </main>

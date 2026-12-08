@@ -55,7 +55,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
   const dates = formatRange(project.startDate, project.endDate);
 
   return (
-    <PublicShell portfolio={portfolio} navBase="/">
+    <PublicShell portfolio={portfolio} navBase="/classic">
       <JsonLd data={projectJsonLd(project, portfolio.profile?.fullName ?? null, getSiteUrl())} />
       {/* The case study is the one page a reader reaches *from* the portfolio,
           so it inherits the same kit: serif display title, aurora canvas,

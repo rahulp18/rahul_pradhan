@@ -1,4 +1,5 @@
 
+import type { ReactNode } from "react";
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import Link from "next/link";
 import { MobileNav, type NavItem } from "./mobile-nav";
@@ -8,10 +9,13 @@ export function SiteHeader({
   name,
   items,
   navBase = "",
+  action,
 }: {
   name: string;
   items: NavItem[];
   navBase?: string;
+  /** Page-specific control, rendered before the theme switcher. */
+  action?: ReactNode;
 }) {
   const initials = name
     .trim()
@@ -23,18 +27,23 @@ export function SiteHeader({
 
   return (
     <div className="sticky top-0 z-50 print:hidden">
-      {/* Scrim. Not a tinted fill and not a masked backdrop-blur: both of
-          those draw a band with an edge, and `--background` is a different
-          lightness AND a different hue from `--phase-bg`, so the old strip
-          laid a paler, less-blue veil over the top of a tinted hero. A
-          gradient that starts at the page's own colour cannot show a seam. */}
+      {/* Scrim. Hidden while you are at the top of the page - the hero's own
+          background, glow and network run up behind the bar, and anything
+          painted here would cover them. It fades in only once content is
+          scrolling underneath, and even then it is a gradient of the page's
+          own `--phase-bg`, never a tinted fill, so it has no visible edge. */}
       <div aria-hidden="true" className="header-scrim" />
 
-      {/* Height and top padding live in `globals.css` (.site-header-wrap /
+      {/* No surface of its own: no `.panel`, no border, no shadow, no blur.
+          The bar is just the nav sitting on whatever the page is painting
+          behind it, which on the home page is the hero's own background.
+          A floating card up here cut a pale rectangle out of the hero.
+
+          Height and top padding live in `globals.css` (.site-header-wrap /
           .site-header) so the bar can condense once the hero is behind you;
           Tailwind h-* utilities would win over that rule and freeze it. */}
       <div className="site-header-wrap relative px-3 sm:px-5">
-        <header className="site-header panel mx-auto flex w-full max-w-6xl items-center justify-between gap-3 rounded-full border border-border/60 px-3 shadow-[var(--elev-2)] backdrop-blur-2xl sm:px-5">
+        <header className="site-header mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-3 sm:px-5">
 
           {/* Brand */}
           <Link
@@ -60,6 +69,8 @@ export function SiteHeader({
 
           {/* Actions */}
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+
+            {action}
 
             <ThemeSwitcher />
 

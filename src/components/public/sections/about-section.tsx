@@ -59,17 +59,9 @@ export function AboutSection({
       /* isolate: the glow and the network below sit at negative z, and
          without a stacking context here they would paint beneath the page
          background and never be seen. */
-      className="relative isolate scroll-mt-28 overflow-hidden"
+      className="hero-bleed relative isolate scroll-mt-28 overflow-hidden"
     >
       <div aria-hidden className="aurora aurora-soft -z-20" />
-
-      {/* The network, above the glow and below everything else. Masked rather
-          than faded: an opacity ramp dims the whole graph evenly, while a mask
-          lets it stay crisp where it is dense and disappear entirely where the
-          headline needs the canvas. */}
-      <NeuralField className="neural-wrap absolute inset-0 -z-10" />
-
-      <div aria-hidden className="absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-b from-transparent to-phase-bg" />
 
       <div className="mx-auto w-full max-w-6xl px-5 pt-10 pb-14 sm:px-8 sm:pt-14 sm:pb-20">
         {/* HUD: the live facts, stated before anything is claimed. */}
@@ -270,6 +262,34 @@ export function AboutSection({
             <ArrowDownIcon className="size-4 motion-safe:animate-bounce" aria-hidden />
           </a>
         </div>
+      </div>
+
+      {/*
+        The architecture band.
+
+        A diagram behind live type can only lose: dark enough to read and it
+        fights the headline, faint enough to stay out of the way and half of
+        it is never seen. Given its own full-bleed strip at the foot of the
+        hero, nothing overlaps it, so it is drawn at full strength, nothing
+        above it is dimmed to compensate, and the whole network is visible
+        end to end.
+
+        Outside the `max-w-6xl` column on purpose - a diagram of a pipeline
+        wants the full width of the screen. The caption stays in the column,
+        so it still lines up with everything above it.
+      */}
+      <div className="neural-band reveal-item relative mt-16 pt-8 pb-12 sm:mt-20 sm:pt-10 sm:pb-16 print:hidden">
+        <div className="mx-auto flex w-full max-w-6xl items-center gap-3 px-5 sm:px-8">
+          <span className="index-tag">CNN</span>
+          <span aria-hidden className="h-px w-8 bg-border" />
+          <p className="eyebrow text-muted-foreground/80">Architecture</p>
+          <span aria-hidden className="hidden h-px flex-1 bg-border/60 sm:block" />
+          <span aria-hidden className="mono-data hidden text-xs text-muted-foreground/70 sm:inline">
+            conv · pool · dense · softmax
+          </span>
+        </div>
+
+        <NeuralField className="mt-7 w-full px-4 sm:mt-9 sm:px-8" />
       </div>
     </section>
   );
