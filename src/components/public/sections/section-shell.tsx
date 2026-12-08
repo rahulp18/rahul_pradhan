@@ -34,9 +34,13 @@ export function SectionShell({
   className?: string;
 }) {
   return (
-    <section id={id} aria-labelledby={`${id}-heading`} className={cn("reveal scroll-mt-28 py-16 sm:py-24", className)}>
+    <section id={id} aria-labelledby={`${id}-heading`} className={cn("scroll-mt-28 py-16 sm:py-24", className)}>
       <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
-        <header className="mb-10 sm:mb-14">
+        {/* The reveal sits on the header, not the section: a section wrapping
+            its own animated items would translate the whole group twice, and
+            the two eases fighting each other is what makes a page feel soft
+            rather than crisp. */}
+        <header className="reveal mb-10 sm:mb-14">
           <div className="flex items-center gap-3">
             {index ? <span className="index-tag">{index}</span> : null}
             <span aria-hidden className="h-px w-6 bg-border sm:w-10" />

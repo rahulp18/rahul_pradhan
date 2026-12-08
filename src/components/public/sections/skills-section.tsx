@@ -79,7 +79,7 @@ export function SkillsSection({ groups }: { groups: PublicSkillGroup[] }) {
       lead="Grouped by area, deepest first - what I am hired for in each, and what I can work in."
       meta={coreCount > 0 ? `${coreCount} core · ${total} total` : `${total} tracked`}
     >
-      <div className="grid items-start gap-5 lg:grid-cols-2">
+      <div className="stagger grid items-start gap-5 lg:grid-cols-2">
         {areas.map((a) => {
           const Icon = CATEGORY_ICONS[a.category] ?? ShapesIcon;
           const count = a.core.length + a.working.length;

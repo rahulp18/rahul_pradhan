@@ -24,14 +24,6 @@ const timestamps = {
     .$onUpdate(() => new Date()),
 };
 
-export const stationEnum = pgEnum("station", [
-  "about",
-  "experience",
-  "education",
-  "projects",
-  "skills",
-  "contact",
-]);
 export const skillCategoryEnum = pgEnum("skill_category", [
   "language",
   "frontend",
@@ -50,7 +42,6 @@ export const employmentTypeEnum = pgEnum("employment_type", [
   "freelance",
 ]);
 
-export type Station = (typeof stationEnum.enumValues)[number];
 export type SkillCategory = (typeof skillCategoryEnum.enumValues)[number];
 export type EmploymentType = (typeof employmentTypeEnum.enumValues)[number];
 
@@ -195,15 +186,6 @@ export const achievement = pgTable("achievement", {
   ...timestamps,
 });
 
-export const guideScript = pgTable("guide_script", {
-  id: uuid().primaryKey().defaultRandom(),
-  station: stationEnum().notNull().unique(),
-  title: varchar({ length: 100 }).notNull(),
-  lines: text().array().notNull().default(emptyTextArray),
-  sortOrder: integer().notNull().default(0),
-  ...timestamps,
-});
-
 export type Profile = typeof profile.$inferSelect;
 export type NewProfile = typeof profile.$inferInsert;
 export type Experience = typeof experience.$inferSelect;
@@ -218,8 +200,6 @@ export type Certification = typeof certification.$inferSelect;
 export type NewCertification = typeof certification.$inferInsert;
 export type Achievement = typeof achievement.$inferSelect;
 export type NewAchievement = typeof achievement.$inferInsert;
-export type GuideScript = typeof guideScript.$inferSelect;
-export type NewGuideScript = typeof guideScript.$inferInsert;
 
 // ---- Auth.js ----
 // Column keys must match @auth/drizzle-adapter exactly; snake_case casing maps them to DB columns.

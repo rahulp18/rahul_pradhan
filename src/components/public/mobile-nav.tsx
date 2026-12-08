@@ -7,7 +7,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 export type NavItem = { href: string; label: string };
 
 /** Small leaf client component: focus trap/restore comes from the base-ui dialog primitive. */
-export function MobileNav({ items, tourHref }: { items: NavItem[]; tourHref: string }) {
+export function MobileNav({ items }: { items: NavItem[] }) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   return (
@@ -44,14 +44,6 @@ export function MobileNav({ items, tourHref }: { items: NavItem[]; tourHref: str
                   </a>
                 </li>
               ))}
-              <li className="mt-3 border-t pt-3">
-                <a
-                  href={tourHref}
-                  className="flex min-h-12 items-center justify-center rounded-full bg-phase-accent px-3 text-base font-medium text-phase-accent-foreground shadow-[var(--elev-1)] outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-                >
-                  Take the 3D tour
-                </a>
-              </li>
             </ul>
           </nav>
         </SheetContent>

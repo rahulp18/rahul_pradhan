@@ -58,7 +58,7 @@ export function personJsonLd(portfolio: PublicPortfolio, siteUrl: string): JsonO
     name: profile.fullName,
     jobTitle: profile.headline,
     description: truncate(markdownToPlain(profile.bio), 300),
-    url: `${siteUrl}/classic`,
+    url: siteUrl,
     image: profile.avatarUrl,
     email: profile.email ? `mailto:${profile.email}` : null,
     address: profile.location ? { "@type": "PostalAddress", addressLocality: profile.location } : null,

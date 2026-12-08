@@ -1,3 +1,12 @@
 # Faded
 
 - [imp:3|seen:1|last:P2|date:2026-12-03|type:gotcha] If `node_modules/next` seems missing, the install is broken. Run `pnpm install`; don't hand-patch. (archived 2026-12-03 from procedural)
+- [imp:4|seen:1|last:P8|date:2026-12-03|type:gotcha] three 0.187 removed `PCFSoftShadowMap` (use R3F `shadows="percentage"`); R3F doesn't forward React context into `<Canvas>` (read theme via `getSnapshot()` in `useFrame`); don't mutate a `useMemo` object in `useFrame`. (archived 2026-12-08 from procedural, void with 3D removal)
+- [imp:4|seen:1|last:P8|date:2026-12-03|type:gotcha] drei `<Html>` threw `removeChild` on tour unmount (pass `portal`); zustand tour store singleton needs `reset()`; drei `<Text>` fetches a CDN font; drei `<Stars>` has no opacity. (archived 2026-12-08 from procedural, void with 3D removal)
+- [imp:4|seen:1|last:P9|date:2026-12-03|type:gotcha] Imperative three mutations go in plain functions (`three-ops.ts`); `useFrame` order = registration order, no positive priorities; replace `useGLTF.preload` with a fetch warm. (archived 2026-12-08 from procedural, void with 3D removal)
+- [imp:4|seen:1|last:P9|date:2026-12-03|type:gotcha] Head look additive only while a mixer rewrites the bone (fallback must restore base); speech bubble live-region pattern; walk profile `peakSpeed = L/(walkSeconds - ramp)`. (archived 2026-12-08 from procedural, void with 3D removal)
+- [imp:4|seen:1|last:P9|date:2026-12-03|type:gotcha] `CAMERA_DISTANCE` 6.2 -> 8.6, height 3.0, side shift 2.8 for a 1.8 m robot. (archived 2026-12-08 from procedural, void with 3D removal)
+- [imp:3|seen:1|last:P9|date:2026-12-03|type:gotcha] Verify 3D headlessly with swiftshader Chrome over CDP; `msgpackr-extract` setting in `pnpm-workspace.yaml`. (archived 2026-12-08 from procedural, void with 3D removal)
+- [imp:4|seen:1|last:P13|date:2026-12-04|type:gotcha] three `pointLight` with `decay={2}` needs intensities 7-18; large emissive surfaces must not use `toneMapped: false`. (archived 2026-12-08 from working, void with 3D removal)
+- [imp:4|seen:1|last:P13|date:2026-12-04|type:gotcha] three `Color.setHSL` is not perceptually uniform; use `three/color.ts` `oklch()` helper. (archived 2026-12-08 from working, void with 3D removal)
+- [imp:3|seen:1|last:P13|date:2026-12-04|type:todo] P13 code-reviewer nits (`use-tour-url`, aria-controls, panelObstacle, robot-hit-target cursor, etc.). (archived 2026-12-08 from working, moot: files deleted)

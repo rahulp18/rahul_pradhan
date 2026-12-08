@@ -11,7 +11,6 @@ import type {
   NewCertification,
   NewEducation,
   NewExperience,
-  NewGuideScript,
   NewProject,
   NewSkill,
 } from "../src/db/schema";
@@ -25,7 +24,6 @@ async function main() {
   const t = schema;
 
   console.log("Clearing existing content...");
-  await db.delete(t.guideScript);
   await db.delete(t.achievement);
   await db.delete(t.certification);
   await db.delete(t.skill);
@@ -227,67 +225,6 @@ async function main() {
   ];
   await db.insert(t.achievement).values(achievements);
 
-  console.log("Seeding guide scripts...");
-  const guideScripts: NewGuideScript[] = [
-    {
-      station: "about",
-      title: "About Me",
-      lines: [
-        "Hi! I'm Rahul's guide. Let me show you around.",
-        "First stop: a quick intro to who Rahul is.",
-      ],
-      sortOrder: 0,
-    },
-    {
-      station: "experience",
-      title: "My Experience",
-      lines: [
-        "Here's where Rahul has worked.",
-        "He has shipped real products with real users.",
-        "Take a look at the highlights!",
-      ],
-      sortOrder: 1,
-    },
-    {
-      station: "education",
-      title: "My Education",
-      lines: [
-        "This is where Rahul learned the fundamentals.",
-        "Always learning, never done!",
-      ],
-      sortOrder: 2,
-    },
-    {
-      station: "projects",
-      title: "My Projects",
-      lines: [
-        "Now for the fun part: projects!",
-        "Each one taught Rahul something new.",
-        "Click any card to dive deeper.",
-      ],
-      sortOrder: 3,
-    },
-    {
-      station: "skills",
-      title: "My Skills",
-      lines: [
-        "These are the tools Rahul reaches for most.",
-        "The fuller the bar, the more comfortable he is.",
-      ],
-      sortOrder: 4,
-    },
-    {
-      station: "contact",
-      title: "Get in Touch",
-      lines: [
-        "That's the tour! Want to work together?",
-        "Say hello, Rahul would love to hear from you.",
-      ],
-      sortOrder: 5,
-    },
-  ];
-  await db.insert(t.guideScript).values(guideScripts);
-
   const tables = {
     profile: t.profile,
     experience: t.experience,
@@ -296,7 +233,6 @@ async function main() {
     skill: t.skill,
     certification: t.certification,
     achievement: t.achievement,
-    guide_script: t.guideScript,
   };
   console.log("\nRow counts:");
   for (const [name, table] of Object.entries(tables)) {

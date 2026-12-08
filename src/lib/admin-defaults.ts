@@ -3,7 +3,6 @@ import type {
   Certification,
   Education,
   Experience,
-  GuideScript,
   Profile,
   Project,
   Skill,
@@ -13,7 +12,6 @@ import type {
   CertificationFormInput,
   EducationFormInput,
   ExperienceFormInput,
-  GuideScriptFormInput,
   ProfileFormInput,
   ProjectFormInput,
   SkillFormInput,
@@ -159,8 +157,4 @@ export function profileDefaults(r: Profile | null): ProfileFormInput {
     },
     availableForWork: r?.availableForWork ?? false,
   };
-}
-
-export function guideDefaults(r: GuideScript): GuideScriptFormInput {
-  return { title: r.title, lines: r.lines };
 }

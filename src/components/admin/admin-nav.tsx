@@ -23,7 +23,6 @@ const LINKS = [
   { href: "/admin/skills", label: "Skills" },
   { href: "/admin/certifications", label: "Certifications" },
   { href: "/admin/achievements", label: "Achievements" },
-  { href: "/admin/guide", label: "Guide script" },
   { href: "/admin/storage", label: "Storage" },
 ] as const;
 

@@ -1,9 +1,5 @@
 import { z } from "zod";
-import {
-  employmentTypeEnum,
-  skillCategoryEnum,
-  stationEnum,
-} from "./schema";
+import { employmentTypeEnum, skillCategoryEnum } from "./schema";
 
 const str = (max: number) => z.string().trim().min(1).max(max);
 const optStr = (max: number) =>
@@ -190,19 +186,6 @@ export const achievementBase = z.object({
 export const achievementSchema = achievementBase;
 export const achievementFormSchema = achievementBase.omit({ sortOrder: true });
 
-// ---- Guide script ----
-export const guideScriptBase = z.object({
-  station: z.enum(stationEnum.enumValues),
-  title: str(100),
-  lines: textList,
-  sortOrder,
-});
-export const guideScriptSchema = guideScriptBase;
-export const guideScriptFormSchema = guideScriptBase.omit({
-  station: true,
-  sortOrder: true,
-});
-
 export const reorderSchema = z.object({
   ids: z.array(z.uuid()).min(1).max(500),
 });
@@ -214,7 +197,6 @@ export type ProjectInput = z.infer<typeof projectSchema>;
 export type SkillInput = z.infer<typeof skillSchema>;
 export type CertificationInput = z.infer<typeof certificationSchema>;
 export type AchievementInput = z.infer<typeof achievementSchema>;
-export type GuideScriptInput = z.infer<typeof guideScriptSchema>;
 
 export type ProfileFormInput = z.input<typeof profileFormSchema>;
 export type ProfileFormValues = z.output<typeof profileFormSchema>;
@@ -230,6 +212,4 @@ export type CertificationFormInput = z.input<typeof certificationFormSchema>;
 export type CertificationFormValues = z.output<typeof certificationFormSchema>;
 export type AchievementFormInput = z.input<typeof achievementFormSchema>;
 export type AchievementFormValues = z.output<typeof achievementFormSchema>;
-export type GuideScriptFormInput = z.input<typeof guideScriptFormSchema>;
-export type GuideScriptFormValues = z.output<typeof guideScriptFormSchema>;
 export type ReorderInput = z.infer<typeof reorderSchema>;

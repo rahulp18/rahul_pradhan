@@ -7,7 +7,6 @@ import {
   certification,
   education,
   experience,
-  guideScript,
   profile,
   project,
   skill,
@@ -15,7 +14,6 @@ import {
   type Certification,
   type Education,
   type Experience,
-  type GuideScript,
   type Profile,
   type Project,
   type Skill,
@@ -33,7 +31,6 @@ export type AdminDashboard = {
     skills: number;
     certifications: number;
     achievements: number;
-    guide: number;
   };
   completeness: CompletenessItem[];
   isPlaceholder: boolean;
@@ -46,7 +43,7 @@ async function countRows(table: PgTable): Promise<number> {
 
 export async function getAdminDashboard(): Promise<AdminDashboard> {
   await requireAdmin();
-  const [p, ex, ed, pr, sk, ce, ac, gu] = await Promise.all([
+  const [p, ex, ed, pr, sk, ce, ac] = await Promise.all([
     db.select().from(profile).where(eq(profile.id, 1)).limit(1),
     countRows(experience),
     countRows(education),
@@ -54,7 +51,6 @@ export async function getAdminDashboard(): Promise<AdminDashboard> {
     countRows(skill),
     countRows(certification),
     countRows(achievement),
-    countRows(guideScript),
   ]);
   const row = p[0];
   const socials = row?.socials ?? {};
@@ -66,7 +62,6 @@ export async function getAdminDashboard(): Promise<AdminDashboard> {
       skills: sk,
       certifications: ce,
       achievements: ac,
-      guide: gu,
     },
     completeness: [
       { label: "Full name", done: Boolean(row?.fullName) },
@@ -148,11 +143,6 @@ export async function getAchievement(id: string): Promise<Achievement | null> {
   await requireAdmin();
   const [row] = await db.select().from(achievement).where(eq(achievement.id, id)).limit(1);
   return row ?? null;
-}
-
-export async function listGuideScripts(): Promise<GuideScript[]> {
-  await requireAdmin();
-  return db.select().from(guideScript).orderBy(asc(guideScript.sortOrder), asc(guideScript.createdAt));
 }
 
 export async function getStorageOverview() {

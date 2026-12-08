@@ -1,6 +1,5 @@
 import type { CSSProperties } from "react";
-import Link from "next/link";
-import { ArrowUpIcon, SparklesIcon } from "lucide-react";
+import { ArrowUpIcon } from "lucide-react";
 import type { NavItem } from "./mobile-nav";
 import { UpdatedAt } from "./updated-at";
 
@@ -58,13 +57,6 @@ export function SiteFooter({
               <span className="font-semibold tracking-tight text-foreground">{name}</span>
             </div>
             {tagline ? <p className="mt-3 text-pretty">{tagline}</p> : null}
-            <Link
-              href="/"
-              className="mt-5 inline-flex min-h-10 items-center gap-1.5 rounded-full text-phase-accent outline-none transition-opacity hover:opacity-80 focus-visible:ring-3 focus-visible:ring-ring/50 print:hidden"
-            >
-              <SparklesIcon className="size-4" aria-hidden />
-              Take the 3D tour
-            </Link>
           </div>
 
           {items.length > 0 ? (

@@ -3,9 +3,8 @@ import { SocialLinks } from "@/components/public/social-links";
 import type { PublicProfile } from "@/db/public-types";
 import type { HeroStat } from "@/lib/portfolio-stats";
 import { safeHref } from "@/lib/safe-href";
-import { ArrowDownIcon, ArrowRightIcon, DownloadIcon, MailIcon, MapPinIcon, SparklesIcon } from "lucide-react";
+import { ArrowDownIcon, ArrowRightIcon, DownloadIcon, MailIcon, MapPinIcon } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
 import type { CSSProperties } from "react";
 import { CornerTicks, ExternalLinkHint, Monogram } from "./section-shell";
 
@@ -21,12 +20,26 @@ import { CornerTicks, ExternalLinkHint, Monogram } from "./section-shell";
  * direct line - before the name, so the first thing a reader meets is
  * verifiable information rather than decoration. The stat rail closes the
  * fold on numbers for the same reason.
+ *
+ * `data-enter` / `--enter-i` set the first-paint cascade. Scroll reveals are
+ * no help above the fold - this screen is already visible when the page loads,
+ * so without an explicit sequence the most important view on the site would be
+ * the only one that simply appears. The order follows the reading order, the
+ * portrait rises with the name rather than after it, and the whole thing is
+ * done inside a second.
  */
 export function AboutSection({ profile, stats }: { profile: PublicProfile; stats: HeroStat[] }) {
   const resume = profile.resumeUrl ? safeHref(profile.resumeUrl) : null;
 
   return (
-    <section id="about" aria-labelledby="about-heading" className="bg-grain relative scroll-mt-28 overflow-hidden">
+    <section
+      id="about"
+      aria-labelledby="about-heading"
+      /* isolate: the aurora and dot layers below sit at -z-20, and without a
+         stacking context here they would paint beneath the page background
+         and never be seen. .bg-grain's ::after depends on the same thing. */
+      className="bg-grain relative isolate scroll-mt-28 overflow-hidden"
+    >
       <div aria-hidden className="aurora -z-20" />
       <div
         aria-hidden
@@ -37,7 +50,11 @@ export function AboutSection({ profile, stats }: { profile: PublicProfile; stats
 
       <div className="mx-auto w-full max-w-6xl px-5 pt-10 pb-14 sm:px-8 sm:pt-14 sm:pb-20">
         {/* HUD: the live facts, stated before anything is claimed. */}
-        <div className="hud mono-data w-fit max-w-full text-[0.6875rem] text-muted-foreground uppercase">
+        <div
+          data-enter
+          style={{ "--enter-i": 0 } as CSSProperties}
+          className="hud mono-data w-fit max-w-full text-[0.6875rem] text-muted-foreground uppercase"
+        >
           <span className="inline-flex items-center gap-2 text-phase-accent">
             <span className="status-dot" aria-hidden />
             {profile.availableForWork ? "Available for work" : "Currently engaged"}
@@ -63,27 +80,42 @@ export function AboutSection({ profile, stats }: { profile: PublicProfile; stats
 
         <div className="mt-10 grid items-center gap-12 sm:mt-14 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] md:gap-16">
           <div className="min-w-0">
-            <div className="flex items-center gap-3">
+            <div data-enter style={{ "--enter-i": 1 } as CSSProperties} className="flex items-center gap-3">
               <span className="index-tag">00</span>
               <span aria-hidden className="h-px w-8 bg-border" />
               <p className="eyebrow text-muted-foreground/80">Profile</p>
             </div>
 
-            <h1 id="about-heading" className="display mt-6 text-[clamp(2.5rem,8.5vw,5rem)] text-balance sm:mt-7">
+            <h1
+              id="about-heading"
+              data-enter
+              style={{ "--enter-i": 2 } as CSSProperties}
+              className="display mt-6 text-[clamp(2.5rem,8.5vw,5rem)] text-balance sm:mt-7"
+            >
               <span className="text-gradient">{profile.fullName}</span>
             </h1>
 
-            <p className="mt-5 max-w-xl text-lg text-pretty text-muted-foreground sm:text-2xl sm:leading-9">
+            <p
+              data-enter
+              style={{ "--enter-i": 3 } as CSSProperties}
+              className="mt-5 max-w-xl text-lg text-pretty text-muted-foreground sm:text-2xl sm:leading-9"
+            >
               {profile.headline}
             </p>
 
             {profile.bio ? (
-              <Markdown topLevel={2} className="mt-7 max-w-xl border-l border-border/70 pl-5 text-base/7">
-                {profile.bio}
-              </Markdown>
+              <div data-enter style={{ "--enter-i": 4 } as CSSProperties}>
+                <Markdown topLevel={2} className="mt-7 max-w-xl border-l border-border/70 pl-5 text-base/7">
+                  {profile.bio}
+                </Markdown>
+              </div>
             ) : null}
 
-            <div className="mt-9 flex flex-wrap items-center gap-3 print:hidden">
+            <div
+              data-enter
+              style={{ "--enter-i": 5 } as CSSProperties}
+              className="mt-9 flex flex-wrap items-center gap-3 print:hidden"
+            >
               {resume ? (
                 <a
                   href={resume}
@@ -109,22 +141,23 @@ export function AboutSection({ profile, stats }: { profile: PublicProfile; stats
                   aria-hidden
                 />
               </a>
-              <Link
-                href="/"
-                className="inline-flex min-h-12 items-center gap-2 rounded-full px-4 text-sm font-medium text-muted-foreground transition-colors hover:text-phase-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-              >
-                <SparklesIcon className="size-4" aria-hidden />
-                Take the 3D tour
-              </Link>
             </div>
 
-            <div className="mt-9 flex justify-start print:hidden">
+            <div
+              data-enter
+              style={{ "--enter-i": 6 } as CSSProperties}
+              className="mt-9 flex justify-start print:hidden"
+            >
               <SocialLinks socials={profile.socials} email={profile.email} resumeUrl={profile.resumeUrl} align="start" />
             </div>
           </div>
 
           {/* Portrait: glow, conic accent ring, framed plate, registration marks. */}
-          <div className="order-first mx-auto w-fit md:order-none md:mr-0 md:ml-auto">
+          <div
+            data-enter="portrait"
+            style={{ "--enter-i": 2 } as CSSProperties}
+            className="order-first mx-auto w-fit md:order-none md:mr-0 md:ml-auto"
+          >
             <div className="relative">
               <div
                 aria-hidden
@@ -167,7 +200,7 @@ export function AboutSection({ profile, stats }: { profile: PublicProfile; stats
 
         {/* Instrument rail: every number the portfolio can actually prove. */}
         {stats.length > 1 ? (
-          <dl className="mt-20 grid grid-cols-2 gap-px overflow-hidden rounded-3xl bg-border/70 shadow-[var(--elev-1)] sm:mt-24 sm:grid-cols-4">
+          <dl className="reveal-item mt-20 grid grid-cols-2 gap-px overflow-hidden rounded-3xl bg-border/70 shadow-[var(--elev-1)] sm:mt-24 sm:grid-cols-4">
             {stats.map((s) => (
               <div
                 key={s.label}
@@ -184,7 +217,7 @@ export function AboutSection({ profile, stats }: { profile: PublicProfile; stats
           </dl>
         ) : null}
 
-        <div className="mt-14 hidden justify-center sm:flex print:hidden">
+        <div data-enter style={{ "--enter-i": 7 } as CSSProperties} className="mt-14 hidden justify-center sm:flex print:hidden">
           <a
             href="#projects"
             aria-label="Scroll to selected work"

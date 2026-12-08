@@ -332,27 +332,160 @@
   }
 }
 
-/* Classic portfolio: smooth anchors, CSS-only scroll reveal, print. */
+/* ===========================================================================
+ * Motion system
+ *
+ * One code path, every browser. The previous pass drove the scroll reveal from
+ * `animation-timeline: view()`, which only Chromium ships - so Firefox readers
+ * met a page with no entrance motion at all, and a view() timeline reinterprets
+ * `animation-delay` as a *range offset*, which made a stagger impossible.
+ *
+ * So: an IntersectionObserver sets `data-revealed`, and CSS transitions do the
+ * rest. That buys three things the timeline could not - it works everywhere, it
+ * staggers, and it never replays when a reader scrolls back up.
+ *
+ * `html.js-motion` is set from the <head> script before first paint. Nothing is
+ * ever hidden without it, so a reader with JS off (or a crawler) sees the whole
+ * page, and a reader who asked for less motion sees it instantly too.
+ * ========================================================================= */
+
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
   }
-  @supports (animation-timeline: view()) {
-    .reveal {
-      animation: reveal-in linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 35%;
-    }
+
+  html.js-motion :where(.reveal, .reveal-item) {
+    transition:
+      opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+  html.js-motion :where(.reveal, .reveal-item):not([data-revealed]) {
+    opacity: 0;
+    /* translate3d, not translateY: the 3d form is what gets the element onto
+       its own compositor layer for the duration of the transition. No
+       `will-change` - the page holds ~40 of these at first paint, and
+       promoting all of them up front costs more memory than it ever saves. */
+    transform: translate3d(0, var(--reveal-shift, 1.5rem), 0);
+  }
+
+  /*
+   * Stagger. A cascade is what makes a grid read as *arriving* rather than
+   * switching on; past the eighth child the delay stops growing, because a
+   * twelfth card waiting a full second reads as a bug, not as choreography.
+   */
+  .stagger > * {
+    --reveal-delay: 0ms;
+  }
+  .stagger > :nth-child(2) { --reveal-delay: 70ms; }
+  .stagger > :nth-child(3) { --reveal-delay: 140ms; }
+  .stagger > :nth-child(4) { --reveal-delay: 210ms; }
+  .stagger > :nth-child(5) { --reveal-delay: 280ms; }
+  .stagger > :nth-child(6) { --reveal-delay: 350ms; }
+  .stagger > :nth-child(7) { --reveal-delay: 420ms; }
+  .stagger > :nth-child(n + 8) { --reveal-delay: 490ms; }
+
+  /*
+   * First-paint entrance for the fold. Scroll reveals cannot help here: the
+   * hero is already on screen when the page loads, so without this the most
+   * important screen on the site is the only one that simply appears.
+   *
+   * `backwards` holds the start frame through the delay, and the whole
+   * sequence is under a second - an entrance a reader has to wait out is a
+   * toll booth, not a flourish.
+   */
+  html.js-motion [data-enter] {
+    animation: enter-up 0.8s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation-delay: calc(var(--enter-i, 0) * 85ms + 50ms);
+  }
+  html.js-motion [data-enter="portrait"] {
+    animation-name: enter-portrait;
+    animation-duration: 1s;
   }
 }
-@keyframes reveal-in {
+
+@keyframes enter-up {
   from {
     opacity: 0;
-    transform: translateY(1.25rem);
+    transform: translate3d(0, 1.75rem, 0);
   }
-  to {
-    opacity: 1;
-    transform: none;
+}
+@keyframes enter-portrait {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+/*
+ * Reading position. A single-page portfolio asks for a long uninterrupted
+ * scroll; a 2px rule is the cheapest honest answer to "how much is left".
+ * Driven by a custom property so the scroll handler only ever writes one
+ * value and the compositor does the painting.
+ */
+.scroll-progress {
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  z-index: 60;
+  height: 2px;
+  pointer-events: none;
+  transform: scaleX(var(--scroll-progress, 0));
+  transform-origin: 0 50%;
+  background: linear-gradient(
+    to right,
+    color-mix(in oklab, var(--phase-accent) 35%, transparent),
+    var(--phase-accent)
+  );
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+html[data-scrolled] .scroll-progress {
+  opacity: 1;
+}
+
+/*
+ * The header condenses once the hero is behind you. The change is small on
+ * purpose: enough that the chrome stops competing with the content, not so
+ * much that the page appears to jump.
+ */
+.site-header-wrap {
+  padding-top: 0.75rem;
+  transition: padding-top 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.site-header {
+  height: 3.5rem;
+  transition:
+    height 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.4s ease,
+    border-color 0.4s ease;
+}
+@media (min-width: 640px) {
+  .site-header-wrap {
+    padding-top: 1rem;
+  }
+  .site-header {
+    height: 4rem;
+  }
+}
+html[data-scrolled] .site-header-wrap {
+  padding-top: 0.5rem;
+}
+html[data-scrolled] .site-header {
+  height: 3.25rem;
+  box-shadow: var(--elev-3);
+  border-color: color-mix(in oklab, var(--phase-accent) 18%, var(--border));
+}
+@media (min-width: 640px) {
+  html[data-scrolled] .site-header {
+    height: 3.5rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-header-wrap,
+  .site-header,
+  .scroll-progress {
+    transition: none;
   }
 }
 
@@ -369,8 +502,12 @@
     background: #fff !important;
     color: #000 !important;
   }
-  .reveal {
+  .reveal,
+  .reveal-item,
+  [data-enter] {
     animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
   }
   a[href^="http"]:not([href*="ufs.sh"])::after {
     content: " (" attr(href) ")";
@@ -523,7 +660,9 @@
     position: relative;
     isolation: isolate;
     border-radius: var(--radius-2xl);
-    background: color-mix(in oklab, var(--card) 88%, var(--phase-bg));
+    /* background-color, not the `background` shorthand: the shorthand would
+       reset the background-image that .lift's pointer glow paints below. */
+    background-color: color-mix(in oklab, var(--card) 88%, var(--phase-bg));
     box-shadow: var(--elev-1);
     transition:
       box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1),
@@ -551,7 +690,7 @@
     mask-composite: exclude;
   }
   .panel-glass {
-    background: color-mix(in oklab, var(--card) 62%, transparent);
+    background-color: color-mix(in oklab, var(--card) 62%, transparent);
     backdrop-filter: blur(16px) saturate(1.4);
     -webkit-backdrop-filter: blur(16px) saturate(1.4);
   }
@@ -569,6 +708,58 @@
     box-shadow:
       var(--elev-2),
       0 0 0 1px color-mix(in oklab, var(--phase-accent) 30%, transparent);
+  }
+
+  /*
+   * Pointer glow. One delegated pointermove writes --px/--py on whichever
+   * .lift the cursor is over, and the compositor paints a soft accent pool
+   * under it. The default --py of -40% parks the pool above the card, so a
+   * surface the pointer has never touched shows nothing at all.
+   *
+   * Scoped to .lift, so it lands on the cards a reader can act on and leaves
+   * the header, the portrait plate and the contact panel alone.
+   */
+  @media (hover: hover) and (pointer: fine) {
+    .lift {
+      background-image: radial-gradient(
+        16rem circle at var(--px, 50%) var(--py, -40%),
+        color-mix(in oklab, var(--phase-accent) 10%, transparent),
+        transparent 72%
+      );
+    }
+  }
+
+  /*
+   * Scroll-spy indicator. One pill that *travels* between the links rather
+   * than one per link switching on: continuity is the whole point, because a
+   * reader tracks a moving object and merely notices a blinking one.
+   * --nav-x / --nav-w come from the measured active link; `data-ready` holds
+   * the first placement still so the pill never flies in from the origin.
+   */
+  .nav-indicator {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    width: var(--nav-w, 0px);
+    border-radius: 9999px;
+    background-color: var(--phase-accent-soft);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--phase-accent) 20%, transparent);
+    transform: translate3d(var(--nav-x, 0px), 0, 0);
+    opacity: 0;
+    pointer-events: none;
+  }
+  [data-nav-ready] .nav-indicator {
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-nav-settled] .nav-indicator {
+      transition:
+        transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        width 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.3s ease,
+        background-color 0.45s ease;
+    }
   }
 
   /* A light sweep that crosses the surface once on hover. */
@@ -659,17 +850,6 @@
       var(--border) 62%,
       transparent
     );
-  }
-}
-
-/* Per-item scroll reveal (the section-level one is `.reveal`). */
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .reveal-item {
-      animation: reveal-in linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 45%;
-    }
   }
 }
 
@@ -877,7 +1057,9 @@
 
 @media print {
   .bg-dots,
-  .corner-ticks {
+  .corner-ticks,
+  .scroll-progress,
+  .nav-indicator {
     display: none !important;
   }
   .hud {

@@ -17,16 +17,10 @@ export default function NotFound() {
         <p className="text-muted-foreground">The page you are looking for does not exist or has moved.</p>
         <div className="flex flex-wrap justify-center gap-3 pt-2">
           <Link
-            href="/classic"
+            href="/"
             className="inline-flex min-h-11 items-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             View the portfolio
-          </Link>
-          <Link
-            href="/"
-            className="inline-flex min-h-11 items-center rounded-full border px-5 text-sm font-medium outline-none hover:border-phase-accent focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            Go home
           </Link>
         </div>
       </div>

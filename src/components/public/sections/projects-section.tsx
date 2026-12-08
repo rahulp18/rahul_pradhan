@@ -195,7 +195,7 @@ export function ProjectsSection({ projects }: { projects: PublicProject[] }) {
           </div>
         ) : null}
         {rest.length > 0 ? (
-          <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="stagger grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {rest.map((p, i) => (
               <ProjectCard key={p.id} project={p} index={lead ? i + 2 : i + 1} />
             ))}

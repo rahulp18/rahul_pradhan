@@ -37,7 +37,7 @@ export function ExperienceSection({
       lead="Roles, the problems they put in front of me, and what shipped."
       meta={`${experiences.length} ${experiences.length === 1 ? "role" : "roles"}`}
     >
-      <ol className="relative space-y-6 sm:space-y-8">
+      <ol className="stagger relative space-y-6 sm:space-y-8">
         <span aria-hidden className="spine left-[1.375rem] sm:left-[1.75rem]" />
 
         {experiences.map((e) => {

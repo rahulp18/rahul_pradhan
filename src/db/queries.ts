@@ -7,7 +7,6 @@ import {
   certification,
   education,
   experience,
-  guideScript,
   profile,
   project,
   skill,
@@ -18,7 +17,6 @@ import {
   toPublicCertification,
   toPublicEducation,
   toPublicExperience,
-  toPublicGuideScript,
   toPublicProfile,
   toPublicProject,
   toPublicSkill,
@@ -34,7 +32,7 @@ export async function getPublicPortfolio(): Promise<PublicPortfolio> {
   cacheLife("max");
   cacheTag("portfolio");
 
-  const [p, ex, ed, pr, sk, ce, ac, gu] = await Promise.all([
+  const [p, ex, ed, pr, sk, ce, ac] = await Promise.all([
     db.select().from(profile).limit(1),
     db.select().from(experience).orderBy(asc(experience.sortOrder), asc(experience.createdAt)),
     db.select().from(education).orderBy(asc(education.sortOrder), asc(education.createdAt)),
@@ -42,7 +40,6 @@ export async function getPublicPortfolio(): Promise<PublicPortfolio> {
     db.select().from(skill).orderBy(asc(skill.sortOrder), asc(skill.createdAt)),
     db.select().from(certification).orderBy(asc(certification.sortOrder), asc(certification.createdAt)),
     db.select().from(achievement).orderBy(asc(achievement.sortOrder), asc(achievement.createdAt)),
-    db.select().from(guideScript).orderBy(asc(guideScript.sortOrder), asc(guideScript.createdAt)),
   ]);
 
   const projects = pr.map(toPublicProject);
@@ -55,7 +52,6 @@ export async function getPublicPortfolio(): Promise<PublicPortfolio> {
     skillsByCategory: groupSkills(sk.map(toPublicSkill)),
     certifications: ce.map(toPublicCertification),
     achievements: ac.map(toPublicAchievement),
-    guide: gu.map(toPublicGuideScript),
     generatedAt: new Date().toISOString(),
   };
 }

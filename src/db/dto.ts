@@ -4,7 +4,6 @@ import type {
   Certification,
   Education,
   Experience,
-  GuideScript,
   Profile,
   Project,
   Skill,
@@ -14,7 +13,6 @@ import type {
   PublicCertification,
   PublicEducation,
   PublicExperience,
-  PublicGuideScript,
   PublicProfile,
   PublicProject,
   PublicSkill,
@@ -129,8 +127,4 @@ export function toPublicAchievement(r: Achievement): PublicAchievement {
     date: r.date,
     url: r.url,
   };
-}
-
-export function toPublicGuideScript(r: GuideScript): PublicGuideScript {
-  return { station: r.station, title: r.title, lines: r.lines };
 }

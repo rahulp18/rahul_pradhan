@@ -1,4 +1,4 @@
-import type { EmploymentType, SkillCategory, Station } from "./schema";
+import type { EmploymentType, SkillCategory } from "./schema";
 
 /** Public, serializable shapes. No upload keys, timestamps, or private fields. */
 
@@ -85,12 +85,6 @@ export type PublicAchievement = {
   url: string | null;
 };
 
-export type PublicGuideScript = {
-  station: Station;
-  title: string;
-  lines: string[];
-};
-
 export type PublicSkillGroup = {
   category: SkillCategory;
   label: string;
@@ -106,7 +100,6 @@ export type PublicPortfolio = {
   skillsByCategory: PublicSkillGroup[];
   certifications: PublicCertification[];
   achievements: PublicAchievement[];
-  guide: PublicGuideScript[];
   /** ISO timestamp of when this cache entry was computed. */
   generatedAt: string;
 };

@@ -41,7 +41,7 @@ export function CredentialsSection({
         {certifications.length > 0 ? (
           <div>
             <ColumnHeading icon={<BadgeCheckIcon className="size-4.5" aria-hidden />}>Certifications</ColumnHeading>
-            <ul className="space-y-3">
+            <ul className="stagger space-y-3">
               {certifications.map((c) => (
                 <li key={c.id} className="panel lift reveal-item relative p-4 sm:p-5">
                   <p className="font-medium break-words">{c.name}</p>
@@ -79,7 +79,7 @@ export function CredentialsSection({
         {achievements.length > 0 ? (
           <div>
             <ColumnHeading icon={<AwardIcon className="size-4.5" aria-hidden />}>Achievements</ColumnHeading>
-            <ul className="space-y-3">
+            <ul className="stagger space-y-3">
               {achievements.map((a) => (
                 <li key={a.id} className="panel lift reveal-item relative p-4 sm:p-5">
                   <p className="font-medium break-words">{a.title}</p>
