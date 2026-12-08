@@ -13,9 +13,11 @@ import {
   LinesField,
   MarkdownField,
   SelectField,
+  SkillPickerField,
   SwitchField,
   TagListField,
   TextField,
+  type SkillOptionItem,
 } from "../fields";
 import { FormActions } from "../form-actions";
 
@@ -30,9 +32,11 @@ const TYPES = [
 export function ExperienceForm({
   id,
   defaultValues,
+  skillOptions,
 }: {
   id?: string;
   defaultValues: ExperienceFormInput;
+  skillOptions: SkillOptionItem[];
 }) {
   const { form, onSubmit, pending } = useAdminForm({
     schema: experienceFormSchema,
@@ -74,7 +78,17 @@ export function ExperienceForm({
         </div>
         <MarkdownField name="description" label="Description" />
         <LinesField name="highlights" label="Highlights" addLabel="Add highlight" />
-        <TagListField name="techStack" label="Tech stack" />
+        <SkillPickerField
+          name="skillIds"
+          label="Skills used"
+          description="Link skills from your Skills page. These appear on this role with the rest of your profile's vocabulary."
+          options={skillOptions}
+        />
+        <TagListField
+          name="techStack"
+          label="Tech stack (free text)"
+          description="For tools you don't track as a skill. Tags that match a linked skill are hidden on the public site."
+        />
         <FormActions pending={pending} cancelHref="/admin/experience" />
       </form>
     </FormProvider>

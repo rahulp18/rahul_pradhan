@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
+import Image from "next/image";
 import { cn } from "cn";
+import type { PublicSkill } from "@/db/public-types";
+import { extraTechTags } from "@/db/dto";
 
 /**
  * Shared section frame: anchor id, labelled heading, scroll offset for the
@@ -93,13 +96,49 @@ export function SpecRow({ label, children }: { label: string; children: ReactNod
  * `Next.js` and `PostgreSQL` in the body face makes them read as words in a
  * sentence instead of as named things.
  */
-export function ChipList({ items, max, label }: { items: string[]; max?: number; label: string }) {
-  if (items.length === 0) return null;
-  const shown = max ? items.slice(0, max) : items;
-  const extra = items.length - shown.length;
+export function TechChips({
+  skills,
+  techStack,
+  label,
+  max,
+}: {
+  skills: PublicSkill[];
+  techStack: string[];
+  label: string;
+  /** Cap on chips shown in total; the rest collapse into a "+n" chip. */
+  max?: number;
+}) {
+  const extras = extraTechTags(techStack, skills);
+  const total = skills.length + extras.length;
+  if (total === 0) return null;
+
+  const shownSkills = max ? skills.slice(0, max) : skills;
+  const room = max ? Math.max(0, max - shownSkills.length) : extras.length;
+  const shownExtras = extras.slice(0, room);
+  const hidden = total - shownSkills.length - shownExtras.length;
+
   return (
     <ul aria-label={label} className="flex flex-wrap gap-1.5">
-      {shown.map((t) => (
+      {shownSkills.map((s) => (
+        <li
+          key={s.id}
+          className="mono-data inline-flex items-center gap-1.5 rounded-md border border-phase-accent/30 bg-phase-accent-soft/60 px-2 py-1 text-[0.6875rem] text-phase-accent transition-colors hover:border-phase-accent/60"
+        >
+          {s.iconUrl ? (
+            <Image
+              src={s.iconUrl}
+              alt=""
+              width={12}
+              height={12}
+              sizes="12px"
+              unoptimized
+              className="size-3 shrink-0 object-contain"
+            />
+          ) : null}
+          {s.name}
+        </li>
+      ))}
+      {shownExtras.map((t) => (
         <li
           key={t}
           className="mono-data rounded-md border border-border/70 bg-card/70 px-2 py-1 text-[0.6875rem] text-muted-foreground transition-colors hover:border-phase-accent/40 hover:text-phase-accent"
@@ -107,10 +146,10 @@ export function ChipList({ items, max, label }: { items: string[]; max?: number;
           {t}
         </li>
       ))}
-      {extra > 0 ? (
+      {hidden > 0 ? (
         <li className="mono-data rounded-md px-1.5 py-1 text-[0.6875rem] text-muted-foreground/70">
-          <span aria-hidden>+{extra}</span>
-          <span className="sr-only">and {extra} more</span>
+          <span aria-hidden>+{hidden}</span>
+          <span className="sr-only">and {hidden} more</span>
         </li>
       ) : null}
     </ul>

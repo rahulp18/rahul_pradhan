@@ -16,6 +16,7 @@ import type {
   ProjectFormInput,
   SkillFormInput,
 } from "@/db/validators";
+import type { WithSkillIds } from "@/server/admin/queries";
 
 /** DB row -> form defaults (null becomes ""). Pure; safe to call from server pages. */
 
@@ -31,8 +32,11 @@ export const emptyExperience: ExperienceFormInput = {
   description: "",
   highlights: [],
   techStack: [],
+  skillIds: [],
 };
-export function experienceDefaults(r: Experience): ExperienceFormInput {
+export function experienceDefaults(
+  r: WithSkillIds<Experience>,
+): ExperienceFormInput {
   return {
     company: r.company,
     role: r.role,
@@ -45,6 +49,7 @@ export function experienceDefaults(r: Experience): ExperienceFormInput {
     description: r.description ?? "",
     highlights: r.highlights,
     techStack: r.techStack,
+    skillIds: r.skillIds,
   };
 }
 
@@ -82,8 +87,9 @@ export const emptyProject: ProjectFormInput = {
   featured: false,
   startDate: "",
   endDate: "",
+  skillIds: [],
 };
-export function projectDefaults(r: Project): ProjectFormInput {
+export function projectDefaults(r: WithSkillIds<Project>): ProjectFormInput {
   return {
     title: r.title,
     slug: r.slug,
@@ -95,6 +101,7 @@ export function projectDefaults(r: Project): ProjectFormInput {
     featured: r.featured,
     startDate: r.startDate ?? "",
     endDate: r.endDate ?? "",
+    skillIds: r.skillIds,
   };
 }
 

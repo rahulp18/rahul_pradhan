@@ -7,8 +7,10 @@ import {
   certification,
   education,
   experience,
+  experienceSkill,
   profile,
   project,
+  projectSkill,
   skill,
   type Achievement,
   type Certification,
@@ -17,6 +19,7 @@ import {
   type Profile,
   type Project,
   type Skill,
+  type SkillCategory,
 } from "@/db/schema";
 import { requireAdmin } from "@/server/auth/guards";
 import { utapi } from "@/server/uploadthing/utapi";
@@ -39,6 +42,20 @@ export type AdminDashboard = {
 async function countRows(table: PgTable): Promise<number> {
   const [row] = await db.select({ n: count() }).from(table);
   return row?.n ?? 0;
+}
+
+/** A skill as the link pickers need it: identity and grouping, nothing else. */
+export type SkillOption = { id: string; name: string; category: SkillCategory };
+
+/** Entities that carry linked skills hand the form their ids. */
+export type WithSkillIds<T> = T & { skillIds: string[] };
+
+export async function listSkillOptions(): Promise<SkillOption[]> {
+  await requireAdmin();
+  return db
+    .select({ id: skill.id, name: skill.name, category: skill.category })
+    .from(skill)
+    .orderBy(asc(skill.sortOrder), asc(skill.name));
 }
 
 export async function getAdminDashboard(): Promise<AdminDashboard> {
@@ -89,10 +106,19 @@ export async function listExperience(): Promise<Experience[]> {
   await requireAdmin();
   return db.select().from(experience).orderBy(asc(experience.sortOrder), asc(experience.createdAt));
 }
-export async function getExperience(id: string): Promise<Experience | null> {
+export async function getExperience(
+  id: string,
+): Promise<WithSkillIds<Experience> | null> {
   await requireAdmin();
   const [row] = await db.select().from(experience).where(eq(experience.id, id)).limit(1);
-  return row ?? null;
+  if (!row) return null;
+  const links = await db
+    .select({ skillId: experienceSkill.skillId })
+    .from(experienceSkill)
+    .innerJoin(skill, eq(skill.id, experienceSkill.skillId))
+    .where(eq(experienceSkill.experienceId, id))
+    .orderBy(asc(skill.sortOrder), asc(skill.name));
+  return { ...row, skillIds: links.map((l) => l.skillId) };
 }
 
 export async function listEducation(): Promise<Education[]> {
@@ -109,10 +135,19 @@ export async function listProjects(): Promise<Project[]> {
   await requireAdmin();
   return db.select().from(project).orderBy(asc(project.sortOrder), asc(project.createdAt));
 }
-export async function getProject(id: string): Promise<Project | null> {
+export async function getProject(
+  id: string,
+): Promise<WithSkillIds<Project> | null> {
   await requireAdmin();
   const [row] = await db.select().from(project).where(eq(project.id, id)).limit(1);
-  return row ?? null;
+  if (!row) return null;
+  const links = await db
+    .select({ skillId: projectSkill.skillId })
+    .from(projectSkill)
+    .innerJoin(skill, eq(skill.id, projectSkill.skillId))
+    .where(eq(projectSkill.projectId, id))
+    .orderBy(asc(skill.sortOrder), asc(skill.name));
+  return { ...row, skillIds: links.map((l) => l.skillId) };
 }
 
 export async function listSkills(): Promise<Skill[]> {

@@ -164,6 +164,48 @@ export const skill = pgTable(
   ],
 );
 
+/**
+ * Links a project to skills from the `skill` table.
+ *
+ * This is the canonical, deduplicated capability list for a project; the
+ * free-text `project.techStack` stays for tags that are not tracked skills.
+ * Both sides cascade: deleting a project or a skill clears its links.
+ */
+export const projectSkill = pgTable(
+  "project_skill",
+  {
+    projectId: uuid()
+      .notNull()
+      .references(() => project.id, { onDelete: "cascade" }),
+    skillId: uuid()
+      .notNull()
+      .references(() => skill.id, { onDelete: "cascade" }),
+    ...timestamps,
+  },
+  (t) => [
+    primaryKey({ columns: [t.projectId, t.skillId] }),
+    index("project_skill_skill_id_idx").on(t.skillId),
+  ],
+);
+
+/** Links an experience (company/role) to skills. See `projectSkill`. */
+export const experienceSkill = pgTable(
+  "experience_skill",
+  {
+    experienceId: uuid()
+      .notNull()
+      .references(() => experience.id, { onDelete: "cascade" }),
+    skillId: uuid()
+      .notNull()
+      .references(() => skill.id, { onDelete: "cascade" }),
+    ...timestamps,
+  },
+  (t) => [
+    primaryKey({ columns: [t.experienceId, t.skillId] }),
+    index("experience_skill_skill_id_idx").on(t.skillId),
+  ],
+);
+
 export const certification = pgTable("certification", {
   id: uuid().primaryKey().defaultRandom(),
   name: varchar({ length: 200 }).notNull(),
@@ -196,6 +238,10 @@ export type Project = typeof project.$inferSelect;
 export type NewProject = typeof project.$inferInsert;
 export type Skill = typeof skill.$inferSelect;
 export type NewSkill = typeof skill.$inferInsert;
+export type ProjectSkill = typeof projectSkill.$inferSelect;
+export type NewProjectSkill = typeof projectSkill.$inferInsert;
+export type ExperienceSkill = typeof experienceSkill.$inferSelect;
+export type NewExperienceSkill = typeof experienceSkill.$inferInsert;
 export type Certification = typeof certification.$inferSelect;
 export type NewCertification = typeof certification.$inferInsert;
 export type Achievement = typeof achievement.$inferSelect;

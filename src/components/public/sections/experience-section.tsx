@@ -4,7 +4,7 @@ import { ArrowUpRightIcon } from "lucide-react";
 import type { PublicExperience } from "@/db/public-types";
 import { durationLabel, formatRange } from "@/lib/format";
 import { Markdown } from "@/components/public/markdown";
-import { AccentBadge, ChipList, ExternalLinkHint, LogoTile, Monogram, SectionShell } from "./section-shell";
+import { AccentBadge, ExternalLinkHint, LogoTile, Monogram, SectionShell, TechChips } from "./section-shell";
 
 function typeLabel(t: string): string {
   const words = t.replace(/[-_]/g, " ");
@@ -123,7 +123,10 @@ export function ExperienceSection({
                   </div>
                 </div>
 
-                {e.description || e.highlights.length > 0 || e.techStack.length > 0 ? (
+                {e.description ||
+                e.highlights.length > 0 ||
+                e.techStack.length > 0 ||
+                e.skills.length > 0 ? (
                   <div className="relative mt-5 space-y-5 border-t border-border/70 pt-5">
                     {e.description ? <Markdown className="text-sm/7">{e.description}</Markdown> : null}
 
@@ -141,7 +144,11 @@ export function ExperienceSection({
                       </ul>
                     ) : null}
 
-                    <ChipList items={e.techStack} label={`Technologies used at ${e.company}`} />
+                    <TechChips
+                      skills={e.skills}
+                      techStack={e.techStack}
+                      label={`Skills and technologies used at ${e.company}`}
+                    />
                   </div>
                 ) : null}
               </article>

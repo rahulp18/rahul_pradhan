@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRightIcon, CodeIcon, StarIcon } from "lucide-react";
 import type { PublicProject } from "@/db/public-types";
-import { AccentBadge, ChipList, CornerTicks, ExternalLinkHint, SectionShell } from "./section-shell";
+import { AccentBadge, CornerTicks, ExternalLinkHint, SectionShell, TechChips } from "./section-shell";
 
 const actionLink =
   "inline-flex min-h-10 items-center gap-1.5 rounded-full border border-border/80 bg-card/70 px-3.5 text-xs font-medium backdrop-blur-sm transition duration-300 hover:-translate-y-0.5 hover:border-phase-accent/40 hover:text-phase-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none";
@@ -98,7 +98,12 @@ function SpotlightCard({ project, index }: { project: PublicProject; index: numb
           </Link>
         </h3>
         <p className="text-sm/7 break-words text-muted-foreground sm:text-base/7">{project.summary}</p>
-        <ChipList items={project.techStack} max={6} label={`Technologies for ${project.title}`} />
+        <TechChips
+          skills={project.skills}
+          techStack={project.techStack}
+          max={6}
+          label={`Skills and technologies for ${project.title}`}
+        />
         <div className="mt-1 flex flex-wrap items-center gap-3">
           <span aria-hidden className="inline-flex items-center gap-1.5 text-sm font-medium text-phase-accent">
             Read the case study
@@ -164,7 +169,12 @@ export function ProjectCard({ project, index }: { project: PublicProject; index?
         </h3>
         <p className="text-sm/6 break-words text-muted-foreground">{project.summary}</p>
         <div className="mt-auto space-y-3 pt-2">
-          <ChipList items={project.techStack} max={4} label={`Technologies for ${project.title}`} />
+          <TechChips
+            skills={project.skills}
+            techStack={project.techStack}
+            max={4}
+            label={`Skills and technologies for ${project.title}`}
+          />
           <ProjectLinks project={project} />
         </div>
       </div>

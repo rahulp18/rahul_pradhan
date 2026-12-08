@@ -16,6 +16,7 @@ import {
   nextSortOrder,
   reorderInTransaction,
 } from "./_lib";
+import { setProjectSkills } from "./_skill-links";
 import { GALLERY_MAX } from "@/lib/upload-limits";
 import { deleteUploadedFiles } from "@/server/uploadthing/utapi";
 
@@ -25,25 +26,33 @@ const unique = { field: "slug", message: "This slug is already used" } as const;
 
 const create = adminAction(
   projectFormSchema,
-  async (data) => {
-    const [row] = await db
-      .insert(project)
-      .values({ ...data, sortOrder: await nextSortOrder(project) })
-      .returning({ id: project.id });
-    return { id: row.id };
+  async ({ skillIds, ...data }) => {
+    const sortOrder = await nextSortOrder(project);
+    const id = await db.transaction(async (tx) => {
+      const [row] = await tx
+        .insert(project)
+        .values({ ...data, sortOrder })
+        .returning({ id: project.id });
+      await setProjectSkills(tx, row.id, skillIds);
+      return row.id;
+    });
+    return { id };
   },
   { unique },
 );
 
 const update = adminAction(
   z.object({ id: idSchema, data: projectFormSchema }),
-  async ({ id, data }) => {
-    const rows = await db
-      .update(project)
-      .set(fillNull(data, ["description", "repoUrl", "liveUrl", "startDate", "endDate"] as const))
-      .where(eq(project.id, id))
-      .returning({ id: project.id });
-    if (rows.length === 0) throw new ActionError("Not found.");
+  async ({ id, data: { skillIds, ...data } }) => {
+    await db.transaction(async (tx) => {
+      const rows = await tx
+        .update(project)
+        .set(fillNull(data, ["description", "repoUrl", "liveUrl", "startDate", "endDate"] as const))
+        .where(eq(project.id, id))
+        .returning({ id: project.id });
+      if (rows.length === 0) throw new ActionError("Not found.");
+      await setProjectSkills(tx, id, skillIds);
+    });
   },
   { unique },
 );

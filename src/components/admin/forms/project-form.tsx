@@ -7,10 +7,12 @@ import { useAdminForm } from "../use-admin-form";
 import {
   DateField,
   MarkdownField,
+  SkillPickerField,
   SwitchField,
   TagListField,
   TextField,
   TextareaField,
+  type SkillOptionItem,
 } from "../fields";
 import { Button } from "@/components/ui/button";
 import { FormActions } from "../form-actions";
@@ -29,9 +31,11 @@ function slugify(title: string): string {
 export function ProjectForm({
   id,
   defaultValues,
+  skillOptions,
 }: {
   id?: string;
   defaultValues: ProjectFormInput;
+  skillOptions: SkillOptionItem[];
 }) {
   const { form, onSubmit, pending } = useAdminForm({
     schema: projectFormSchema,
@@ -76,7 +80,17 @@ export function ProjectForm({
         </div>
         <TextareaField name="summary" label="Summary" rows={2} />
         <MarkdownField name="description" label="Description" />
-        <TagListField name="techStack" label="Tech stack" />
+        <SkillPickerField
+          name="skillIds"
+          label="Skills used"
+          description="Link skills from your Skills page. These appear on the project with the rest of your profile's vocabulary."
+          options={skillOptions}
+        />
+        <TagListField
+          name="techStack"
+          label="Tech stack (free text)"
+          description="For tools you don't track as a skill. Tags that match a linked skill are hidden on the public site."
+        />
         <TextField name="repoUrl" label="Repository URL" type="url" />
         <TextField name="liveUrl" label="Live URL" type="url" />
         <SwitchField name="featured" label="Featured" />

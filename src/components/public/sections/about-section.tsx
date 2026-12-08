@@ -1,4 +1,5 @@
 import { Markdown } from "@/components/public/markdown";
+import { NeuralField } from "@/components/public/neural-field";
 import { SocialLinks } from "@/components/public/social-links";
 import type { PublicProfile } from "@/db/public-types";
 import type { HeroStat } from "@/lib/portfolio-stats";
@@ -8,18 +9,29 @@ import Image from "next/image";
 import type { CSSProperties } from "react";
 import { CornerTicks, ExternalLinkHint, Monogram } from "./section-shell";
 
+/** The one line the database does not model yet. The profile headline should agree with it. */
+const ROLE = "AI / ML Engineer";
+
 /**
  * Hero.
  *
- * Four layers of depth, back to front: drifting aurora in the phase accent,
- * a fine dot matrix, a diagonal mesh, a coarse blueprint grid, then film
- * grain over all of it. Each layer is masked, so the canvas reads as a
- * sampling field fading into the page rather than as wallpaper.
+ * The fold is the page's own design language - phase accent, panel kit, mono
+ * instrumentation, serif display - with one thing added: a feed-forward
+ * network drawn across it, activations running left to right through its
+ * edges. That is the whole AI/ML statement, and it costs no new colour,
+ * no new surface and no client JavaScript, because the field is SVG strokes
+ * in `--phase-accent` and the rest of the hero is unchanged.
  *
- * The content opens on a mono HUD strip of live facts - status, location,
- * direct line - before the name, so the first thing a reader meets is
- * verifiable information rather than decoration. The stat rail closes the
- * fold on numbers for the same reason.
+ * The network is masked to be densest on the right, so it gathers around the
+ * portrait plate and reads as the sitter being the node everything feeds
+ * into, and it has dissolved to nothing by the time it reaches the headline.
+ * A background that competes with the type is a background that failed.
+ *
+ * Content order is claim then evidence: role, name, headline, bio, then the
+ * focus chips - and the chips are *derived* from the skills and project
+ * stacks already in the database, so the page can never name an area the
+ * portfolio does not back up. The stat rail closes the fold on numbers for
+ * the same reason.
  *
  * `data-enter` / `--enter-i` set the first-paint cascade. Scroll reveals are
  * no help above the fold - this screen is already visible when the page loads,
@@ -28,25 +40,36 @@ import { CornerTicks, ExternalLinkHint, Monogram } from "./section-shell";
  * portrait rises with the name rather than after it, and the whole thing is
  * done inside a second.
  */
-export function AboutSection({ profile, stats }: { profile: PublicProfile; stats: HeroStat[] }) {
+export function AboutSection({
+  profile,
+  stats,
+  focus,
+}: {
+  profile: PublicProfile;
+  stats: HeroStat[];
+  /** Capability labels, derived from the portfolio by `heroFocus`. */
+  focus: string[];
+}) {
   const resume = profile.resumeUrl ? safeHref(profile.resumeUrl) : null;
 
   return (
     <section
       id="about"
       aria-labelledby="about-heading"
-      /* isolate: the aurora and dot layers below sit at -z-20, and without a
-         stacking context here they would paint beneath the page background
-         and never be seen. .bg-grain's ::after depends on the same thing. */
-      className="bg-grain relative isolate scroll-mt-28 overflow-hidden"
+      /* isolate: the glow and the network below sit at negative z, and
+         without a stacking context here they would paint beneath the page
+         background and never be seen. */
+      className="relative isolate scroll-mt-28 overflow-hidden"
     >
-      <div aria-hidden className="aurora -z-20" />
-      <div
-        aria-hidden
-        className="bg-dots absolute inset-0 -z-20"
-        style={{ "--dot-size": "26px" } as CSSProperties}
-      />
-      <div aria-hidden className="absolute inset-x-0 bottom-0 -z-20 h-40 bg-gradient-to-b from-transparent to-phase-bg" />
+      <div aria-hidden className="aurora aurora-soft -z-20" />
+
+      {/* The network, above the glow and below everything else. Masked rather
+          than faded: an opacity ramp dims the whole graph evenly, while a mask
+          lets it stay crisp where it is dense and disappear entirely where the
+          headline needs the canvas. */}
+      <NeuralField className="neural-wrap absolute inset-0 -z-10" />
+
+      <div aria-hidden className="absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-b from-transparent to-phase-bg" />
 
       <div className="mx-auto w-full max-w-6xl px-5 pt-10 pb-14 sm:px-8 sm:pt-14 sm:pb-20">
         {/* HUD: the live facts, stated before anything is claimed. */}
@@ -83,7 +106,7 @@ export function AboutSection({ profile, stats }: { profile: PublicProfile; stats
             <div data-enter style={{ "--enter-i": 1 } as CSSProperties} className="flex items-center gap-3">
               <span className="index-tag">00</span>
               <span aria-hidden className="h-px w-8 bg-border" />
-              <p className="eyebrow text-muted-foreground/80">Profile</p>
+              <p className="eyebrow text-phase-accent">{ROLE}</p>
             </div>
 
             <h1
@@ -111,9 +134,28 @@ export function AboutSection({ profile, stats }: { profile: PublicProfile; stats
               </div>
             ) : null}
 
+            {/* Capability chips. Mono, because these are named things rather
+                than prose, and each one is earned by something in the data. */}
+            {focus.length > 0 ? (
+              <div data-enter style={{ "--enter-i": 5 } as CSSProperties} className="mt-8">
+                <p className="eyebrow text-muted-foreground/70">Focus</p>
+                <ul aria-label="Focus areas" className="mt-3 flex max-w-xl flex-wrap gap-2">
+                  {focus.map((area) => (
+                    <li
+                      key={area}
+                      className="mono-data inline-flex items-center gap-2 rounded-full border border-border/70 bg-card/60 px-3 py-1.5 text-xs text-muted-foreground backdrop-blur-sm transition-colors duration-300 hover:border-phase-accent/40 hover:text-phase-accent"
+                    >
+                      <span aria-hidden className="size-1.5 rounded-full bg-phase-accent/70" />
+                      {area}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+
             <div
               data-enter
-              style={{ "--enter-i": 5 } as CSSProperties}
+              style={{ "--enter-i": 6 } as CSSProperties}
               className="mt-9 flex flex-wrap items-center gap-3 print:hidden"
             >
               {resume ? (
@@ -145,14 +187,16 @@ export function AboutSection({ profile, stats }: { profile: PublicProfile; stats
 
             <div
               data-enter
-              style={{ "--enter-i": 6 } as CSSProperties}
+              style={{ "--enter-i": 7 } as CSSProperties}
               className="mt-9 flex justify-start print:hidden"
             >
               <SocialLinks socials={profile.socials} email={profile.email} resumeUrl={profile.resumeUrl} align="start" />
             </div>
           </div>
 
-          {/* Portrait: glow, conic accent ring, framed plate, registration marks. */}
+          {/* Portrait: glow, conic accent ring, framed plate, registration marks.
+              It sits where the network is densest, so the graph reads as
+              converging on the sitter rather than as wallpaper behind them. */}
           <div
             data-enter="portrait"
             style={{ "--enter-i": 2 } as CSSProperties}
@@ -189,7 +233,7 @@ export function AboutSection({ profile, stats }: { profile: PublicProfile; stats
                 </div>
               </div>
               {stats[0] ? (
-                <div className="panel panel-glass absolute -bottom-5 -left-4 rounded-2xl px-4 py-3 shadow-[var(--elev-2)] sm:-left-8">
+                <div className="panel absolute -bottom-5 -left-4 rounded-2xl px-4 py-3 shadow-[var(--elev-2)] backdrop-blur-xl sm:-left-8">
                   <p className="mono-data text-2xl font-medium text-phase-accent">{stats[0].value}</p>
                   <p className="eyebrow mt-1 text-muted-foreground">{stats[0].label}</p>
                 </div>
@@ -217,7 +261,7 @@ export function AboutSection({ profile, stats }: { profile: PublicProfile; stats
           </dl>
         ) : null}
 
-        <div data-enter style={{ "--enter-i": 7 } as CSSProperties} className="mt-14 hidden justify-center sm:flex print:hidden">
+        <div data-enter style={{ "--enter-i": 8 } as CSSProperties} className="mt-14 hidden justify-center sm:flex print:hidden">
           <a
             href="#projects"
             aria-label="Scroll to selected work"

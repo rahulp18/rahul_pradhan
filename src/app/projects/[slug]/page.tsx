@@ -11,7 +11,7 @@ import { projectJsonLd } from "@/lib/json-ld";
 import { GalleryLightbox } from "@/components/public/gallery-lightbox";
 import { Markdown } from "@/components/public/markdown";
 import { JsonLd, PublicShell } from "@/components/public/public-shell";
-import { ChipList, CornerTicks, ExternalLinkHint } from "@/components/public/sections/section-shell";
+import { CornerTicks, ExternalLinkHint, TechChips } from "@/components/public/sections/section-shell";
 import type { CSSProperties } from "react";
 
 // Cache Components rejects an empty generateStaticParams, so an empty DB yields a sentinel
@@ -156,13 +156,17 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
           </div>
         ) : null}
 
-        {project.techStack.length > 0 ? (
+        {project.techStack.length > 0 || project.skills.length > 0 ? (
           <section aria-labelledby="stack-heading" className="reveal-item mt-10">
             <h2 id="stack-heading" className="display mb-4 text-xl">
               Built with
             </h2>
             <hr className="rule mb-4" />
-            <ChipList items={project.techStack} label={`Technologies for ${project.title}`} />
+            <TechChips
+              skills={project.skills}
+              techStack={project.techStack}
+              label={`Skills and technologies for ${project.title}`}
+            />
           </section>
         ) : null}
 

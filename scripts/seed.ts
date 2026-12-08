@@ -24,6 +24,8 @@ async function main() {
   const t = schema;
 
   console.log("Clearing existing content...");
+  await db.delete(t.projectSkill);
+  await db.delete(t.experienceSkill);
   await db.delete(t.achievement);
   await db.delete(t.certification);
   await db.delete(t.skill);
@@ -189,6 +191,60 @@ async function main() {
     s("Git", "tools", 5, 14),
   ];
   await db.insert(t.skill).values(skills);
+
+  console.log("Linking skills to experience and projects...");
+  // Seeded links mirror each row's techStack so a fresh database demonstrates
+  // the relation. The public site hides a tech tag that a linked skill covers,
+  // so overlap here is intentional, not duplication.
+  const skillIdByName = new Map(
+    (await db.select({ id: t.skill.id, name: t.skill.name }).from(t.skill)).map(
+      (r) => [r.name, r.id] as const,
+    ),
+  );
+  const experienceIdByCompany = new Map(
+    (
+      await db
+        .select({ id: t.experience.id, company: t.experience.company })
+        .from(t.experience)
+    ).map((r) => [r.company, r.id] as const),
+  );
+  const projectIdBySlug = new Map(
+    (await db.select({ id: t.project.id, slug: t.project.slug }).from(t.project)).map(
+      (r) => [r.slug, r.id] as const,
+    ),
+  );
+
+  const resolve = (names: string[]): string[] =>
+    names.map((n) => {
+      const id = skillIdByName.get(n);
+      if (!id) throw new Error(`Seed links name an unknown skill: ${n}`);
+      return id;
+    });
+
+  const experienceLinks: Record<string, string[]> = {
+    "Example Labs": ["TypeScript", "Next.js", "PostgreSQL", "Vercel"],
+    "Sample Systems": ["React", "Node.js", "AWS", "Docker"],
+    "Demo Startup": ["JavaScript", "React"],
+  };
+  const projectLinks: Record<string, string[]> = {
+    "portfolio-tour": ["Next.js", "TypeScript", "PostgreSQL"],
+    taskflow: ["React", "Node.js", "Redis"],
+    "cli-notes": ["Go"],
+    "weather-widget": ["TypeScript", "Tailwind CSS"],
+  };
+
+  const experienceSkillRows = Object.entries(experienceLinks).flatMap(([company, names]) => {
+    const experienceId = experienceIdByCompany.get(company);
+    if (!experienceId) throw new Error(`Seed links name an unknown company: ${company}`);
+    return resolve(names).map((skillId) => ({ experienceId, skillId }));
+  });
+  const projectSkillRows = Object.entries(projectLinks).flatMap(([slug, names]) => {
+    const projectId = projectIdBySlug.get(slug);
+    if (!projectId) throw new Error(`Seed links name an unknown project: ${slug}`);
+    return resolve(names).map((skillId) => ({ projectId, skillId }));
+  });
+  await db.insert(t.experienceSkill).values(experienceSkillRows);
+  await db.insert(t.projectSkill).values(projectSkillRows);
 
   console.log("Seeding certifications...");
   const certifications: NewCertification[] = [

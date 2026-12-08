@@ -8,7 +8,7 @@ import { ProjectsSection } from "@/components/public/sections/projects-section";
 import { SkillsSection } from "@/components/public/sections/skills-section";
 import { getPublicPortfolio } from "@/db/queries";
 import { markdownToPlain, personJsonLd, truncate } from "@/lib/json-ld";
-import { heroStats } from "@/lib/portfolio-stats";
+import { heroFocus, heroStats } from "@/lib/portfolio-stats";
 import { getSiteUrl } from "@/lib/site";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -55,7 +55,7 @@ export default async function Home() {
   return (
     <PublicShell portfolio={portfolio}>
       <JsonLd data={personJsonLd(portfolio, getSiteUrl())} />
-      <AboutSection profile={profile} stats={heroStats(portfolio)} />
+      <AboutSection profile={profile} stats={heroStats(portfolio)} focus={heroFocus(portfolio)} />
       <ProjectsSection projects={portfolio.projects} />
       <ExperienceSection experiences={portfolio.experiences} generatedAt={portfolio.generatedAt} />
       <SkillsSection groups={portfolio.skillsByCategory} />

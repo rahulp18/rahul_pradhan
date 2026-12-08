@@ -23,17 +23,18 @@ export function SiteHeader({
 
   return (
     <div className="sticky top-0 z-50 print:hidden">
-      {/* Background blur */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-background/70 backdrop-blur-xl [mask-image:linear-gradient(to_bottom,#000_65%,transparent)]"
-      />
+      {/* Scrim. Not a tinted fill and not a masked backdrop-blur: both of
+          those draw a band with an edge, and `--background` is a different
+          lightness AND a different hue from `--phase-bg`, so the old strip
+          laid a paler, less-blue veil over the top of a tinted hero. A
+          gradient that starts at the page's own colour cannot show a seam. */}
+      <div aria-hidden="true" className="header-scrim" />
 
       {/* Height and top padding live in `globals.css` (.site-header-wrap /
           .site-header) so the bar can condense once the hero is behind you;
           Tailwind h-* utilities would win over that rule and freeze it. */}
       <div className="site-header-wrap relative px-3 sm:px-5">
-        <header className="site-header panel mx-auto flex w-full max-w-6xl items-center justify-between gap-3 rounded-full border border-border/60 bg-background/85 px-3 shadow-[var(--elev-2)] backdrop-blur-2xl sm:px-5">
+        <header className="site-header panel mx-auto flex w-full max-w-6xl items-center justify-between gap-3 rounded-full border border-border/60 px-3 shadow-[var(--elev-2)] backdrop-blur-2xl sm:px-5">
 
           {/* Brand */}
           <Link

@@ -453,8 +453,33 @@ html[data-scrolled] .scroll-progress {
   padding-top: 0.75rem;
   transition: padding-top 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
+/*
+ * Scrim under the floating pill. Begins at the page's exact colour and fades
+ * to nothing, so there is no boundary to see - the previous flat fill plus
+ * masked backdrop-blur banded twice over, once at the colour mismatch and
+ * once where the blur stopped.
+ */
+.header-scrim {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 8.5rem;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    var(--phase-bg) 0%,
+    color-mix(in oklab, var(--phase-bg) 72%, transparent) 42%,
+    color-mix(in oklab, var(--phase-bg) 28%, transparent) 72%,
+    transparent 100%
+  );
+}
+
 .site-header {
   height: 3.5rem;
+  /* The pill belongs to the page's colour family, not to `--background`.
+     Mixed towards --card so it still reads as raised, kept translucent so
+     the backdrop-blur has something to do. */
+  background-color: color-mix(in oklab, color-mix(in oklab, var(--card) 72%, var(--phase-bg)) 86%, transparent);
   transition:
     height 0.4s cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 0.4s ease,
@@ -632,13 +657,19 @@ html[data-scrolled] .site-header {
     left: -12rem;
     background: radial-gradient(circle, var(--phase-glow), transparent 68%);
   }
+  /*
+   * Same hue family as ::before, deliberately. These two pools used to be
+   * drawn in different colours - a saturated accent glow beside a flat light
+   * tint - and two differently coloured blurs over one canvas read as patches
+   * rather than as light. One hue at two strengths reads as uneven lighting.
+   */
   .aurora::after {
     width: 38rem;
     height: 30rem;
     top: -8rem;
     right: -14rem;
-    opacity: 0.85;
-    background: radial-gradient(circle, var(--phase-accent-soft), transparent 70%);
+    opacity: 0.75;
+    background: radial-gradient(circle, color-mix(in oklab, var(--phase-glow) 60%, transparent), transparent 72%);
   }
   @media (prefers-reduced-motion: no-preference) {
     .aurora::before {
@@ -647,6 +678,31 @@ html[data-scrolled] .site-header {
     .aurora::after {
       animation: drift-b 28s ease-in-out infinite alternate;
     }
+  }
+
+  /*
+   * Single-pool variant, for a full-bleed canvas.
+   *
+   * Two offset pools in different strengths read as *patches* on a wide flat
+   * area - the eye finds the boundary between them and calls it a stain. One
+   * pool, wider than the viewport and blurred harder, has no boundary inside
+   * the frame at all, so it reads as light falling on the page.
+   *
+   * It does not drift either: a slow translate on a wash this large is a
+   * patch that moves, which is worse than one that stays put.
+   */
+  .aurora.aurora-soft::after {
+    content: none;
+  }
+  .aurora.aurora-soft::before {
+    width: 128%;
+    height: 46rem;
+    top: -22rem;
+    left: -14%;
+    opacity: 0.9;
+    filter: blur(96px);
+    background: radial-gradient(ellipse at 50% 50%, var(--phase-glow), transparent 70%);
+    animation: none;
   }
 
   /* --- Surfaces --------------------------------------------------------- */
@@ -908,7 +964,7 @@ html[data-scrolled] .site-header {
    * background depth instead of a single tiling pattern.
    */
   .bg-dots {
-    background-image: radial-gradient(var(--grid-line) 1px, transparent 1.25px);
+    background-image: radial-gradient(var(--grid-line) 0.75px, transparent 1.75px);
     background-size: var(--dot-size, 22px) var(--dot-size, 22px);
     -webkit-mask-image: var(--dot-mask, radial-gradient(ellipse 80% 70% at 50% 0%, #000 5%, transparent 100%));
     mask-image: var(--dot-mask, radial-gradient(ellipse 80% 70% at 50% 0%, #000 5%, transparent 100%));
@@ -1044,6 +1100,130 @@ html[data-scrolled] .site-header {
     backdrop-filter: blur(12px) saturate(1.3);
     -webkit-backdrop-filter: blur(12px) saturate(1.3);
     padding: 0.5rem 1rem;
+  }
+}
+
+/* ===========================================================================
+ * Neural field (hero)
+ *
+ * The network behind the fold. Every value here is derived from the existing
+ * palette - `--phase-accent`, `--phase-glow`, `--border` - so the field
+ * re-tints itself across the five time-of-day themes and both schemes, and
+ * nothing in the hero introduces a colour the rest of the page does not use.
+ *
+ * Three strengths of one hue, and that is the whole palette: the resting
+ * edges are the faintest thing on the page, the nodes sit a step above them,
+ * and only the travelling activation is drawn at full accent. A network
+ * painted at one uniform strength reads as a texture; graded like this it
+ * reads as a graph with something moving through it.
+ * ========================================================================= */
+
+@layer components {
+  /*
+   * The field's frame. A mask, not an opacity ramp: dimming the whole graph
+   * evenly makes a weak texture everywhere, while a mask lets the network
+   * stay crisp where it gathers and vanish completely where the headline
+   * needs a clean canvas. Densest to the right, around the portrait.
+   */
+  .neural-wrap {
+    pointer-events: none;
+    -webkit-mask-image: radial-gradient(ellipse 72% 92% at 79% 40%, #000 4%, transparent 70%);
+    mask-image: radial-gradient(ellipse 72% 92% at 79% 40%, #000 4%, transparent 70%);
+  }
+  /* Below `md` the portrait moves to the top of the column and centres, so
+     the graph has to gather there instead. */
+  @media (max-width: 767px) {
+    .neural-wrap {
+      -webkit-mask-image: radial-gradient(ellipse 115% 46% at 50% 20%, #000 4%, transparent 74%);
+      mask-image: radial-gradient(ellipse 115% 46% at 50% 20%, #000 4%, transparent 74%);
+    }
+  }
+
+  .neural {
+    --neural-edge: color-mix(in oklab, var(--phase-accent) 20%, transparent);
+    --neural-node: color-mix(in oklab, var(--phase-accent) 38%, transparent);
+    --neural-live: color-mix(in oklab, var(--phase-accent) 80%, transparent);
+    overflow: visible;
+  }
+  /* Dark canvases swallow a thin stroke, so the whole ramp steps up. */
+  .dark .neural {
+    --neural-edge: color-mix(in oklab, var(--phase-accent) 26%, transparent);
+    --neural-node: color-mix(in oklab, var(--phase-accent) 48%, transparent);
+    --neural-live: var(--phase-accent);
+  }
+
+  .neural-edges path {
+    fill: none;
+    stroke: var(--neural-edge);
+    stroke-width: 1;
+  }
+
+  /*
+   * A travelling activation. The dash is 14 units of a path normalised to
+   * 100, so it reads as a pulse of the same length however long the edge is,
+   * and the offset carries it from the source node to the target.
+   */
+  .neural-signals path {
+    fill: none;
+    stroke: var(--phase-accent);
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-dasharray: 14 100;
+    stroke-dashoffset: 114;
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .neural-signals path {
+      animation: neural-signal var(--signal-duration, 3.4s) linear infinite;
+      animation-delay: var(--signal-delay, 0s);
+    }
+  }
+
+  .neural-node {
+    fill: var(--neural-node);
+  }
+  .neural-node-live {
+    fill: var(--neural-live);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .neural-node-live {
+      animation: neural-breathe 4.2s ease-in-out infinite;
+      animation-delay: var(--node-delay, 0s);
+    }
+  }
+}
+
+@keyframes neural-signal {
+  /* Held invisible at both ends: a pulse that pops into being mid-edge and
+     vanishes at the next node is what makes a loop look like a loop. */
+  0% {
+    stroke-dashoffset: 114;
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.9;
+  }
+  82% {
+    opacity: 0.9;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+@keyframes neural-breathe {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media print {
+  .neural-wrap {
+    display: none !important;
   }
 }
 

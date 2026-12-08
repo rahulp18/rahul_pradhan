@@ -25,6 +25,12 @@ const optDate = z
   .transform((v) => (v ? v : undefined));
 const sortOrder = z.number().int().default(0);
 const textList = z.array(z.string().trim().min(1)).default([]);
+/** Linked skill ids. Deduplicated here so the DB never sees a repeat key. */
+const skillIdList = z
+  .array(z.uuid())
+  .max(100)
+  .default([])
+  .transform((ids) => [...new Set(ids)]);
 
 type WithRange = { startDate?: string; endDate?: string };
 const endAfterStart = (v: WithRange) =>
@@ -88,6 +94,7 @@ export const experienceBase = z.object({
 export const experienceSchema = experienceBase.refine(endAfterStart, rangeIssue);
 export const experienceFormSchema = experienceBase
   .omit({ logoUrl: true, logoKey: true, sortOrder: true })
+  .extend({ skillIds: skillIdList })
   .refine(endAfterStart, rangeIssue);
 
 // ---- Education ----
@@ -142,6 +149,7 @@ export const projectBase = z.object({
 export const projectSchema = projectBase.refine(endAfterStart, rangeIssue);
 export const projectFormSchema = projectBase
   .omit({ coverUrl: true, coverKey: true, gallery: true, sortOrder: true })
+  .extend({ skillIds: skillIdList })
   .refine(endAfterStart, rangeIssue);
 
 // ---- Skill ----
