@@ -1,10 +1,10 @@
 "use client";
 
-import { useId, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { FileTextIcon, UploadIcon } from "lucide-react";
+import { FileTextIcon, Loader2Icon, UploadIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -22,6 +22,24 @@ import { cn } from "@/lib/utils";
 
 type RemoveResult = { ok: true } | { ok: false; error: string };
 type UploadInput = { id: string; entity?: "experience" | "education" };
+
+/**
+ * What the visitor sees while a file is in flight.
+ *
+ * - `uploading`: bytes are leaving the browser; the bar shows real progress.
+ * - `saving`: the bytes have arrived and the server is recording the file,
+ *   then the page refreshes to show it. Without this stage the indicator
+ *   vanished at 100% and the old image sat there for a second or two, which
+ *   read as "nothing happened".
+ */
+type Stage = "idle" | "uploading" | "saving";
+
+/** A picked file, with a local preview URL for images. */
+type Pending = { name: string; url: string | null };
+
+function revokeAll(items: Pending[]) {
+  for (const item of items) if (item.url) URL.revokeObjectURL(item.url);
+}
 
 const USER_FACING = /(too large|size|type|not allowed|unauthorized|at most|save your|not found|file count|no more than)/i;
 
@@ -56,28 +74,48 @@ export function FileUpload({
   const inputId = useId();
   const fileRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
-  const [progress, setProgress] = useState<number | null>(null);
+  const [progress, setProgress] = useState(0);
+  const [stage, setStage] = useState<Stage>("idle");
+  const [pending, setPending] = useState<Pending[]>([]);
   const [removing, startRemove] = useTransition();
+  const [refreshing, startRefresh] = useTransition();
   const [confirmOpen, setConfirmOpen] = useState(false);
 
+  // Object URLs for the previews; revoked when replaced and on unmount.
+  const previewUrls = useRef<Pending[]>([]);
+  const errored = useRef(false);
+  useEffect(() => () => revokeAll(previewUrls.current), []);
+
   const { startUpload, isUploading } = useUploadThing(endpoint as "logo", {
-    onUploadProgress: (p) => setProgress(p),
+    onUploadProgress: (p) => {
+      setProgress(p);
+      if (p >= 100) setStage("saving");
+    },
     onClientUploadComplete: (res) => {
-      setProgress(null);
       if (res.some((r) => !r.serverData?.url)) {
         toast.error("The record changed during upload. The file was discarded.");
       } else {
         toast.success(`${label} uploaded`);
       }
-      router.refresh();
+      setStage("idle");
+      // Held in a transition so "Saving…" stays up until the refreshed page,
+      // with the new file in it, has actually rendered.
+      startRefresh(() => router.refresh());
     },
     onUploadError: (err) => {
-      setProgress(null);
+      errored.current = true;
+      setStage("idle");
       toast.error(friendlyError(err.message));
     },
   });
 
-  const busy = isUploading || removing;
+  const saving = stage === "saving" || refreshing;
+  const uploading = stage !== "idle" || isUploading || refreshing;
+  const busy = uploading || removing;
+  const percent = saving ? 100 : Math.round(progress);
+  const statusText = saving
+    ? "Saving…"
+    : `Uploading ${pending.length > 1 ? `${pending.length} files` : (pending[0]?.name ?? "file")} · ${percent}%`;
   const allowed = Math.min(limit.maxFileCount, maxFiles ?? limit.maxFileCount);
   const multiple = allowed > 1;
 
@@ -107,8 +145,23 @@ export function FileUpload({
         return;
       }
     }
+    revokeAll(previewUrls.current);
+    const next = files.map((f) => ({
+      name: f.name,
+      url: f.type.startsWith("image/") ? URL.createObjectURL(f) : null,
+    }));
+    previewUrls.current = next;
+    errored.current = false;
+    setPending(next);
     setProgress(0);
-    await startUpload(files, input as { entity: "experience" | "education"; id: string });
+    setStage("uploading");
+    try {
+      await startUpload(files, input as { entity: "experience" | "education"; id: string });
+    } catch {
+      // onUploadError normally reports this; cover a throw that skipped it.
+      setStage("idle");
+      if (!errored.current) toast.error("Upload failed. Please try again.");
+    }
     if (fileRef.current) fileRef.current.value = "";
   }
 
@@ -142,7 +195,12 @@ export function FileUpload({
             View current resume
           </a>
         ) : (
-          <div className="relative h-32 w-full max-w-xs overflow-hidden rounded-md border bg-muted/40">
+          <div
+            className={cn(
+              "relative h-32 w-full max-w-xs overflow-hidden rounded-md border bg-muted/40 transition-opacity",
+              uploading && "opacity-40",
+            )}
+          >
             <Image
               src={currentUrl}
               alt={label}
@@ -166,11 +224,37 @@ export function FileUpload({
           setDragging(false);
           if (!busy) void handleFiles(e.dataTransfer.files);
         }}
+        aria-busy={uploading || undefined}
         className={cn(
-          "flex flex-col items-center gap-2 rounded-xl border-2 border-dashed bg-muted/30 p-6 text-center text-sm transition-colors hover:border-primary/50 hover:bg-muted/50",
+          "flex flex-col items-center gap-2 rounded-xl border-2 border-dashed bg-muted/30 p-6 text-center text-sm transition-colors",
+          uploading
+            ? "border-primary/40 bg-primary/5"
+            : "hover:border-primary/50 hover:bg-muted/50",
           dragging && "border-primary bg-primary/5",
         )}
       >
+        {uploading && pending.length > 0 ? (
+          <ul className="flex flex-wrap justify-center gap-2" aria-hidden>
+            {pending.map((file, index) => (
+              <li
+                key={`${index}-${file.name}`}
+                className="relative grid size-16 place-items-center overflow-hidden rounded-lg border bg-muted"
+              >
+                {file.url ? (
+                  // A local blob: URL, which next/image cannot load.
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={file.url} alt="" className="size-full object-cover opacity-60" />
+                ) : (
+                  <FileTextIcon className="size-6 text-muted-foreground" />
+                )}
+                <span className="absolute inset-0 grid place-items-center bg-background/40">
+                  <Loader2Icon className="size-5 animate-spin text-primary" />
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+
         <input
           ref={fileRef}
           id={inputId}
@@ -190,27 +274,44 @@ export function FileUpload({
           disabled={busy}
           onClick={() => fileRef.current?.click()}
         >
-          <UploadIcon />
-          {currentUrl && showPreview ? "Replace" : multiple ? "Choose files" : "Choose file"}
+          {uploading ? <Loader2Icon className="animate-spin" /> : <UploadIcon />}
+          {uploading
+            ? saving
+              ? "Saving…"
+              : "Uploading…"
+            : currentUrl && showPreview
+              ? "Replace"
+              : multiple
+                ? "Choose files"
+                : "Choose file"}
         </Button>
-        <p className="text-xs text-muted-foreground">
-          or drag and drop · {limit.hint}
-        </p>
-        {progress !== null ? (
-          <div
-            role="progressbar"
-            aria-label={`${label} upload progress`}
-            aria-valuenow={Math.round(progress)}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            className="h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-muted"
-          >
+
+        {uploading ? (
+          <div className="flex w-full max-w-xs flex-col gap-1.5">
             <div
-              className="h-full bg-primary transition-[width]"
-              style={{ width: `${progress}%` }}
-            />
+              role="progressbar"
+              aria-label={`${label} upload progress`}
+              aria-valuenow={percent}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              className="h-2 w-full overflow-hidden rounded-full bg-muted"
+            >
+              <div
+                className={cn(
+                  "h-full rounded-full bg-primary transition-[width] duration-300",
+                  saving && "animate-pulse",
+                )}
+                style={{ width: `${Math.max(percent, 4)}%` }}
+              />
+            </div>
+            <p className="truncate text-xs font-medium text-foreground">{statusText}</p>
           </div>
-        ) : null}
+        ) : (
+          <p className="text-xs text-muted-foreground">or drag and drop · {limit.hint}</p>
+        )}
+        <p className="sr-only" aria-live="polite">
+          {uploading ? (saving ? `${label}: saving` : `${label}: uploading`) : ""}
+        </p>
       </div>
 
       {onRemove && currentUrl ? (

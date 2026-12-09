@@ -52,10 +52,10 @@ export function ContactResult({ result }: { result: AssistantContactCard }) {
         <div className="mt-4 flex flex-wrap gap-2">
           <a
             href={`mailto:${result.email}`}
-            className="inline-flex min-h-10 items-center gap-2 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground transition duration-300 hover:-translate-y-0.5 hover:bg-primary/90 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+            className="inline-flex min-h-10 max-w-full items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition duration-300 hover:-translate-y-0.5 hover:bg-primary/90 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
           >
-            <MailIcon className="size-4" aria-hidden />
-            {result.email}
+            <MailIcon className="size-4 shrink-0" aria-hidden />
+            <span className="min-w-0 break-all">{result.email}</span>
           </a>
           {resume ? (
             <a

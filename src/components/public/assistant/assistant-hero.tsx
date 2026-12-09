@@ -38,7 +38,7 @@ export function AssistantHero({
       <div
         data-enter
         style={{ "--enter-i": 0 } as CSSProperties}
-        className="hud mono-data w-fit max-w-full text-[0.625rem] tracking-wide text-muted-foreground uppercase">
+        className="hud mono-data w-fit max-w-full rounded-2xl text-[0.625rem] sm:rounded-full tracking-wide text-muted-foreground uppercase">
         <span className="inline-flex items-center gap-2 text-phase-accent">
           <span className="status-dot" aria-hidden />
           {availableForWork ? "Available for work" : "Currently engaged"}
@@ -57,7 +57,7 @@ export function AssistantHero({
       <h1
         data-enter
         style={{ "--enter-i": 1 } as CSSProperties}
-        className="display mt-6 text-3xl text-balance sm:text-5xl"
+        className="display mt-5 text-[clamp(1.75rem,7.5vw,3rem)] leading-[1.1] text-balance sm:mt-6"
       >
         Ask anything about <span className="text-gradient">{name}</span>.
       </h1>
@@ -76,7 +76,7 @@ export function AssistantHero({
         <dl
           data-enter
           style={{ "--enter-i": 3 } as CSSProperties}
-          className="mt-7 flex flex-wrap gap-x-7 gap-y-4"
+          className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 sm:mt-7 sm:flex sm:flex-wrap sm:gap-x-7"
         >
           {stats.map((stat) => (
             <div key={stat.label} className="flex flex-col gap-0.5">

@@ -106,7 +106,7 @@ export function ChatComposer({
           aria-describedby="assistant-input-note"
           autoComplete="off"
           spellCheck
-          className="min-h-11 w-full flex-1 resize-none self-center bg-transparent px-2.5 py-2.5 text-[0.9375rem] leading-6 text-foreground outline-none placeholder:text-muted-foreground/60"
+          className="min-h-11 w-full min-w-0 flex-1 resize-none self-center bg-transparent px-2.5 py-2.5 text-base leading-6 sm:text-[0.9375rem] text-foreground outline-none placeholder:text-muted-foreground/60"
           style={{ maxHeight: MAX_INPUT_HEIGHT }}
         />
 
@@ -159,9 +159,10 @@ export function ChatComposer({
               {tooLong ? " - too long to send" : ""}
             </>
           ) : (
-            <span className="hidden sm:inline">
-              Answered by a free third-party model. Questions leave this site.
-            </span>
+            <>
+              <span className="hidden sm:inline">Answered by a free third-party model. </span>
+              Questions leave this site.
+            </>
           )}
         </p>
       </div>
