@@ -123,7 +123,7 @@ export function ChatMessage({
         ) : null}
 
         {showActions ? (
-          <div className="-ml-2.5 flex items-center gap-1 opacity-0 transition-opacity duration-200 group-focus-within/turn:opacity-100 group-hover/turn:opacity-100 focus-within:opacity-100">
+          <div className="-ml-2.5 flex items-center gap-1 transition-opacity [@media(hover:hover)]:opacity-0 duration-200 group-focus-within/turn:opacity-100 group-hover/turn:opacity-100 focus-within:opacity-100">
             <CopyButton text={text} />
             <button type="button" className={actionButton} onClick={onRegenerate}>
               <RotateCcwIcon className="size-3" aria-hidden />
