@@ -65,7 +65,7 @@ export function ModelPicker({
         disabled={disabled}
         aria-label={`Model: ${current.label}. Choose a different model`}
         className={cn(
-          "mono-data inline-flex h-8 max-w-[11rem] items-center gap-1.5 rounded-full border border-border/70 bg-card/60 px-2.5 text-[0.625rem] tracking-wide text-muted-foreground uppercase outline-none transition-colors hover:border-phase-accent/40 hover:text-phase-accent focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 data-popup-open:border-phase-accent/40 data-popup-open:text-phase-accent",
+          "inline-flex h-8 max-w-[12rem] cursor-pointer items-center gap-1.5 rounded-md px-1.5 text-xs font-semibold transition-colors hover:bg-muted disabled:opacity-50 data-popup-open:bg-muted",
           className,
         )}
       >
@@ -94,8 +94,8 @@ export function ModelPicker({
                 {index > 0 ? <DropdownMenuSeparator /> : null}
                 <DropdownMenuLabel className="flex items-center gap-1.5">
                   <tier.icon className="size-3 text-phase-accent" aria-hidden />
-                  <span className="eyebrow text-[0.625rem] text-muted-foreground">{tier.label}</span>
-                  <span className="truncate text-[0.6875rem] font-normal text-muted-foreground/60">
+                  <span className="text-xs font-bold text-foreground">{tier.label}</span>
+                  <span className="truncate text-xs font-normal text-muted-foreground">
                     {tier.hint}
                   </span>
                 </DropdownMenuLabel>
@@ -107,12 +107,12 @@ export function ModelPicker({
                   >
                     <span className="flex min-w-0 flex-col gap-0.5">
                       <span className="flex items-baseline gap-1.5">
-                        <span className="truncate text-[0.8125rem] font-medium">{model.label}</span>
-                        <span className="mono-data shrink-0 text-[0.5625rem] tracking-wide text-muted-foreground/60 uppercase">
+                        <span className="truncate text-sm font-semibold">{model.label}</span>
+                        <span className="shrink-0 text-xs text-muted-foreground">
                           {model.vendor}
                         </span>
                       </span>
-                      <span className="text-[0.6875rem] leading-5 text-muted-foreground">
+                      <span className="text-xs leading-5 text-muted-foreground">
                         {model.blurb}
                       </span>
                     </span>

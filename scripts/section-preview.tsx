@@ -76,7 +76,8 @@ function compiledCss(): string {
 
 function page(body: string, css: string, dark: boolean): string {
   // next/font is not running here, so the font tokens are pointed at the
-  // same families over the CDN. Everything else is the real stylesheet.
+  // same family over the CDN. Everything else is the real stylesheet. The
+  // `data-scope` is what switches the public palette on (see `globals.css`).
   return `<!doctype html>
 <html lang="en" data-phase="afternoon" class="theme-ready${dark ? " dark" : ""}">
 <head>
@@ -84,17 +85,11 @@ function page(body: string, css: string, dark: boolean): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>UI preview</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Geist+Mono:wght@100..900&family=Newsreader:opsz,wght@6..72,200..800&display=swap">
-<style>
-:root {
-  --font-geist-sans: "Geist";
-  --font-geist-mono: "Geist Mono";
-  --font-newsreader: "Newsreader";
-}
-</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@75..125,200..900&display=swap">
+<style>:root { --font-mona-sans: "Mona Sans"; }</style>
 <style>${css}</style>
 </head>
-<body class="min-h-full flex flex-col bg-phase-bg">${body}</body>
+<body data-scope="public" class="min-h-full flex flex-col bg-phase-bg">${body}</body>
 </html>`;
 }
 

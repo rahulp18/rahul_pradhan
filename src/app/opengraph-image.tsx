@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { getPublicPortfolio } from "@/db/queries";
-import { OG_SIZE, OgCard, OgEyebrow, OgFacts, OgLede, OgTitle, ogFonts } from "@/lib/og-card";
+import { OG_SIZE, OgCard, OgLabels, OgTitle, ogFonts, type OgLabel } from "@/lib/og-card";
+import { POSITIONING } from "@/lib/positioning";
 
 export const alt = "Portfolio";
 export const size = OG_SIZE;
@@ -8,24 +9,32 @@ export const contentType = "image/png";
 
 export default async function Image() {
   const { profile, projects, experiences } = await getPublicPortfolio();
-  const name = profile?.fullName ?? "Portfolio";
-  const headline = profile?.headline ?? "";
 
-  // The metadata voice the page uses, and only facts it can prove.
-  const facts = [
-    profile?.availableForWork ? "Available for work" : null,
-    profile?.location ?? null,
-    projects.length > 0 ? `${projects.length} ${projects.length === 1 ? "project" : "projects"}` : null,
-    experiences.length > 0 ? `${experiences.length} ${experiences.length === 1 ? "role" : "roles"}` : null,
-  ].filter((f): f is string => Boolean(f));
+  // Alternating, so a long list of one kind cannot push the other off the row.
+  const companies = [...new Set(experiences.map((e) => e.company))];
+  const labels = Array.from({ length: Math.max(projects.length, companies.length) }).flatMap((_, i): OgLabel[] => {
+    const project = projects[i];
+    const company = companies[i];
+    return [
+      ...(project ? [{ text: project.title, kind: "project" as const }] : []),
+      ...(company ? [{ text: company, kind: "job" as const }] : []),
+    ];
+  });
 
   return new ImageResponse(
     (
       <OgCard>
-        <OgEyebrow>Portfolio</OgEyebrow>
-        <OgTitle size={92}>{name}</OgTitle>
-        {headline ? <OgLede>{headline}</OgLede> : null}
-        <OgFacts facts={facts} />
+        <div style={{ display: "flex", flexDirection: "column" }}>
+          <OgTitle accent>{profile?.fullName ?? "Portfolio"}</OgTitle>
+          {profile ? (
+            <div style={{ display: "flex", marginTop: 14 }}>
+              <OgTitle largest={68} lines={2}>
+                {POSITIONING}
+              </OgTitle>
+            </div>
+          ) : null}
+        </div>
+        <OgLabels labels={labels} />
       </OgCard>
     ),
     { ...size, fonts: await ogFonts() },

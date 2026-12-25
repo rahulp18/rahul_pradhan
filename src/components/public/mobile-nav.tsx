@@ -11,17 +11,17 @@ export function MobileNav({ items }: { items: NavItem[] }) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   return (
-    <div className="md:hidden">
+    <div className="lg:hidden">
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetTrigger
           aria-label="Open menu"
-          className="grid size-10 place-items-center rounded-full border border-border/80 bg-card/60 outline-none backdrop-blur-sm transition-colors hover:border-phase-accent/40 hover:text-phase-accent focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="grid size-10 place-items-center rounded-md border-2 border-foreground transition-colors hover:bg-foreground hover:text-background"
         >
           <MenuIcon className="size-5" aria-hidden />
         </SheetTrigger>
-        <SheetContent side="right" className="bg-phase-bg p-5">
+        <SheetContent side="right" className="bg-phase-bg p-6">
           <SheetHeader className="px-0">
-            <SheetTitle className="eyebrow text-phase-accent">Menu</SheetTitle>
+            <SheetTitle className="sr-only">Menu</SheetTitle>
           </SheetHeader>
           <nav aria-label="Mobile">
             <ul className="flex flex-col">
@@ -38,7 +38,7 @@ export function MobileNav({ items }: { items: NavItem[] }) {
                         window.location.assign(href);
                       }));
                     }}
-                    className="flex min-h-12 items-center rounded-xl px-3 text-base font-medium outline-none transition-colors hover:bg-phase-accent-soft hover:text-phase-accent focus-visible:ring-3 focus-visible:ring-ring/50"
+                    className="wide -mx-3 flex min-h-14 items-center rounded-md px-3 text-2xl transition-colors hover:text-phase-accent"
                   >
                     {i.label}
                   </a>

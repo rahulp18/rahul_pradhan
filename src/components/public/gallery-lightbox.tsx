@@ -28,7 +28,7 @@ export function GalleryLightbox({ images, title }: { images: GalleryImage[]; tit
             <button
               type="button"
               onClick={() => setIndex(i)}
-              className="group relative block aspect-video w-full cursor-zoom-in overflow-hidden rounded-xl border bg-muted outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="group relative block aspect-video w-full cursor-zoom-in overflow-hidden rounded-md bg-muted"
             >
               <Image
                 src={img.url}
@@ -36,7 +36,7 @@ export function GalleryLightbox({ images, title }: { images: GalleryImage[]; tit
                 fill
                 sizes="(min-width: 640px) 30vw, 45vw"
                 unoptimized
-                className="object-cover transition duration-300 group-hover:scale-105"
+                className="object-cover"
               />
               <span className="sr-only">Enlarge image</span>
             </button>
@@ -68,7 +68,7 @@ export function GalleryLightbox({ images, title }: { images: GalleryImage[]; tit
                 type="button"
                 onClick={() => step(-1)}
                 aria-label="Previous image"
-                className="grid size-11 place-items-center rounded-full border outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="grid size-11 place-items-center rounded-md border-2 border-foreground hover:bg-foreground hover:text-background"
               >
                 <ChevronLeftIcon className="size-5" aria-hidden />
               </button>
@@ -79,7 +79,7 @@ export function GalleryLightbox({ images, title }: { images: GalleryImage[]; tit
                 type="button"
                 onClick={() => step(1)}
                 aria-label="Next image"
-                className="grid size-11 place-items-center rounded-full border outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="grid size-11 place-items-center rounded-md border-2 border-foreground hover:bg-foreground hover:text-background"
               >
                 <ChevronRightIcon className="size-5" aria-hidden />
               </button>

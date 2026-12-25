@@ -40,7 +40,7 @@ const baseComponents: Components = {
   ol: ({ children }) => <ol className="my-3 ml-5 list-decimal space-y-1.5 marker:text-muted-foreground">{children}</ol>,
   li: ({ children }) => <li className="pl-1 leading-7">{children}</li>,
   blockquote: ({ children }) => (
-    <blockquote className="my-4 border-l-2 border-phase-accent/60 pl-4 text-muted-foreground italic">{children}</blockquote>
+    <blockquote className="my-4 border-l-4 border-phase-accent pl-4">{children}</blockquote>
   ),
   code: ({ children }) => (
     <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[0.9em] break-words">{children}</code>
@@ -53,7 +53,7 @@ const baseComponents: Components = {
       <a
         href={href}
         {...(external ? { target: "_blank", rel: "noopener noreferrer" } : { rel: "noopener noreferrer" })}
-        className="font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:text-phase-accent hover:decoration-phase-accent focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+        className="text-link text-foreground"
       >
         {children}
         {external ? <span className="sr-only"> (opens in new tab)</span> : null}
@@ -74,7 +74,7 @@ export function Markdown({
   topLevel?: 2 | 3;
 }) {
   return (
-    <div className={cn("min-w-0 break-words text-muted-foreground", className)}>
+    <div className={cn("min-w-0 break-words text-muted-foreground [&>:first-child]:mt-0", className)}>
       <ReactMarkdown
         components={{ ...baseComponents, ...headings(topLevel) }}
         urlTransform={urlTransform}

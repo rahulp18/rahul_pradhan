@@ -8,20 +8,33 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { ImageResponse } from "next/og";
-import { OG_SIZE, OgCard, OgEyebrow, OgFacts, OgLede, OgTitle, ogFonts } from "../src/lib/og-card";
+import { OG_SIZE, OgCard, OgLabels, OgTitle, ogFonts } from "../src/lib/og-card";
+import { POSITIONING } from "../src/lib/positioning";
 
 async function main() {
-const res = new ImageResponse(
-  (
-    <OgCard>
-      <OgEyebrow>Portfolio</OgEyebrow>
-      <OgTitle size={92}>Rahul Pradhan</OgTitle>
-      <OgLede>Full-stack software engineer building fast, friendly web apps</OgLede>
-      <OgFacts facts={["Available for work", "Bengaluru, India", "6 projects", "3 roles"]} />
-    </OgCard>
-  ),
-  { ...OG_SIZE, fonts: await ogFonts() },
-);
+  const res = new ImageResponse(
+    (
+      <OgCard>
+        <div style={{ display: "flex", flexDirection: "column" }}>
+          <OgTitle accent>Rahul Pradhan</OgTitle>
+          <div style={{ display: "flex", marginTop: 14 }}>
+            <OgTitle largest={68} lines={2}>
+              {POSITIONING}
+            </OgTitle>
+          </div>
+        </div>
+        <OgLabels
+          labels={[
+            { text: "Portfolio Tour", kind: "project" },
+            { text: "Example Labs", kind: "job" },
+            { text: "TaskFlow", kind: "project" },
+            { text: "Sample Systems", kind: "job" },
+          ]}
+        />
+      </OgCard>
+    ),
+    { ...OG_SIZE, fonts: await ogFonts() },
+  );
 
   const out = process.argv[2] ?? ".next/og-preview.png";
   const buf = Buffer.from(await res.arrayBuffer());

@@ -12,23 +12,27 @@ import {
 import Link from "next/link";
 import { DefaultChatTransport } from "ai";
 import { useChat } from "@ai-sdk/react";
-import { ArrowDownIcon, ArrowRightIcon, PlusIcon, SparklesIcon } from "lucide-react";
+import { ArrowDownIcon, PlusIcon } from "lucide-react";
+import { cn } from "cn";
 import { SiteMotion } from "@/components/public/site-motion";
+import { WorkMap } from "@/components/public/work-map";
 import { ThemeSwitcher } from "@/components/theme/theme-switcher";
 import { isAssistantModelId, type AssistantModelId } from "@/lib/assistant-models";
 import type { AssistantPublicConfig } from "@/lib/assistant-public";
+import type { WorkMapData } from "@/lib/work-map";
+import { nodesMentioned } from "@/lib/work-map-match";
 import { ChatComposer } from "./chat-composer";
 import { parseChatFailure, type ChatFailure } from "./chat-failure";
 import { ChatMessage } from "./chat-message";
 import { ChatNotice } from "./chat-notice";
 import { clearThread, loadModelId, loadThread, saveModelId, saveThread } from "./chat-storage";
 import { SuggestionChips } from "./suggestion-chips";
-import { toWireMessages, type AssistantUIMessage } from "./types";
+import { messageText, toWireMessages, type AssistantUIMessage } from "./types";
 
 /**
  * The assistant, end to end.
  *
- * Four things this component owns that are easy to get wrong:
+ * Five things this component owns that are easy to get wrong:
  *
  * 1. **The wire format.** `useChat` keeps rich UI messages with tool parts in
  *    them; the route accepts a role and a string. `prepareSendMessagesRequest`
@@ -50,7 +54,27 @@ import { toWireMessages, type AssistantUIMessage } from "./types";
  * 4. **Failures are state, not text.** Every one of them carries an action -
  *    pick another model, wait, retry, or read the written portfolio - and the
  *    visitor's question stays on screen so nothing has to be retyped.
+ *
+ * 5. **The map follows the conversation.** Whatever the latest exchange names
+ *    is lit on it, from the visitor's question the moment it is sent and then
+ *    from the answer as it streams. It reads what is already on screen, so it
+ *    can never claim a connection the answer did not make.
  */
+
+/** Everything the latest question and its answer have put on screen, as one string. */
+function latestExchange(messages: AssistantUIMessage[]): string {
+  let start = messages.length - 1;
+  while (start > 0 && messages[start]?.role !== "user") start -= 1;
+  return messages
+    .slice(Math.max(start, 0))
+    .flatMap((message) => [
+      messageText(message),
+      ...message.parts.map((part) =>
+        "output" in part && part.output !== undefined ? JSON.stringify(part.output) : "",
+      ),
+    ])
+    .join("\n");
+}
 
 /** How close to the bottom still counts as "following along", in pixels. */
 const PIN_THRESHOLD = 96;
@@ -61,11 +85,13 @@ type Props = {
   ownerName: string;
   /** First name, for the input placeholder. */
   ownerShortName: string;
+  /** The portfolio, laid out. See `@/lib/work-map`. */
+  map: WorkMapData;
   /** Server-rendered opening screen. Replaced by the thread once it has one. */
   intro: ReactNode;
 };
 
-export function AssistantChat({ config, ownerName, ownerShortName, intro }: Props) {
+export function AssistantChat({ config, ownerName, ownerShortName, map, intro }: Props) {
   const [input, setInput] = useState("");
   const [modelId, setModelId] = useState<AssistantModelId>(config.defaultModelId);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -166,10 +192,18 @@ export function AssistantChat({ config, ownerName, ownerShortName, intro }: Prop
     element.scrollTo({ top: element.scrollHeight, behavior: smooth ? "smooth" : "auto" });
   }, []);
 
+  const hasThread = messages.length > 0;
+
+  // The opening screen is read from the top, so it is put there once, when it
+  // appears. This must not depend on `pinned`: that changes while the visitor
+  // scrolls, and would throw them back up.
   useEffect(() => {
-    if (!pinned) return;
-    scrollToBottom();
-  }, [messages, status, pinned, scrollToBottom]);
+    if (!hasThread) scrollRef.current?.scrollTo({ top: 0 });
+  }, [hasThread]);
+
+  useEffect(() => {
+    if (hasThread && pinned) scrollToBottom();
+  }, [messages, status, hasThread, pinned, scrollToBottom]);
 
   /* --- Actions ---------------------------------------------------------- */
 
@@ -226,163 +260,140 @@ export function AssistantChat({ config, ownerName, ownerShortName, intro }: Prop
 
   /* --- Render ----------------------------------------------------------- */
 
-  const hasThread = messages.length > 0;
+  const hasMap = map.nodes.length > 0;
+  // The opening screen brings its own h1. Once a thread replaces it, the name is the heading.
+  const Name = hasThread ? "h1" : "p";
   const lastIndex = messages.length - 1;
-  const initials = ownerName
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((word) => word[0]?.toUpperCase())
-    .join("");
+  const lit = useMemo(() => nodesMentioned(map.nodes, latestExchange(messages)), [map.nodes, messages]);
 
   return (
-    <div className="relative isolate flex h-dvh flex-col overflow-hidden bg-phase-bg">
-      {/* The site's motion runtime. It also tells the <head> failsafe that the
-          client bundle arrived - without it `js-motion` is stripped after its
-          grace period and the page loses its pointer glow and entrances. */}
+    <div data-scope="public" className="flex h-dvh flex-col overflow-hidden bg-phase-bg">
+      {/* Also tells the <head> failsafe that the client bundle arrived. */}
       <SiteMotion />
-      <div aria-hidden className="aurora aurora-soft -z-10" />
-      <div
-        aria-hidden
-        className="bg-dots pointer-events-none absolute inset-0 -z-10 [--dot-size:24px]"
-      />
 
-      {/* --- Bar --- */}
-      <header className="relative z-20 shrink-0 border-b border-border/50 bg-phase-bg/80 backdrop-blur-md">
-        <div className="mx-auto flex w-full max-w-3xl items-center gap-2 px-4 py-2.5 sm:px-6">
-          <span
-            aria-hidden
-            className="mono-data grid size-8 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-primary to-phase-accent text-[0.625rem] font-bold tracking-tight text-primary-foreground shadow-[var(--elev-1)] ring-1 ring-foreground/10 ring-inset"
-          >
-            {initials}
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold tracking-tight">{ownerName}</p>
-            <p className="mono-data flex items-center gap-1.5 text-[0.5625rem] tracking-wide text-muted-foreground/80 uppercase">
-              <span className="status-dot" aria-hidden />
-              AI assistant
-            </p>
+      <header className="shrink-0 border-b">
+        <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
+          <Name className="wide min-w-0 truncate text-lg">{ownerName}</Name>
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            {hasThread ? (
+              <button type="button" onClick={startNewChat} className="action action-small">
+                <PlusIcon className="size-4" aria-hidden />
+                <span className="sr-only sm:not-sr-only">New chat</span>
+              </button>
+            ) : null}
+            <Link href="/classic" className="action action-small">
+              <span className="max-sm:capitalize">
+                <span className="hidden sm:inline">Full </span>portfolio
+              </span>
+            </Link>
+            <ThemeSwitcher compact />
           </div>
-
-          {hasThread ? (
-            <button
-              type="button"
-              onClick={startNewChat}
-              className="mono-data inline-flex h-8 items-center gap-1.5 rounded-full border border-border/70 px-2.5 text-[0.625rem] tracking-wide text-muted-foreground uppercase transition-colors hover:border-phase-accent/40 hover:text-phase-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-            >
-              <PlusIcon className="size-3" aria-hidden />
-              <span className="hidden sm:inline">New chat</span>
-              <span className="sr-only sm:hidden">Start a new chat</span>
-            </button>
-          ) : null}
-
-          <Link
-            href="/classic"
-            className="mono-data inline-flex h-8 items-center gap-1.5 rounded-full border border-phase-accent/30 bg-phase-accent-soft/60 px-2.5 text-[0.625rem] tracking-wide text-phase-accent uppercase transition-colors hover:border-phase-accent/60 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-          >
-            <span className="hidden sm:inline">Portfolio</span>
-            <span className="sm:hidden">CV</span>
-            <ArrowRightIcon className="size-3" aria-hidden />
-          </Link>
-
-          <ThemeSwitcher compact className="h-8 w-8 sm:w-auto" />
         </div>
       </header>
 
-      {/* --- Conversation --- */}
-      <div
-        ref={scrollRef}
-        onScroll={handleScroll}
-        className="chat-scroll relative z-10 flex-1 overflow-y-auto overscroll-contain"
-      >
-        <div className="mx-auto w-full max-w-3xl px-4 pt-6 pb-10 sm:px-6">
-          {hasThread ? (
-            <ol
-              aria-live="polite"
-              aria-label={`Conversation about ${ownerName}`}
-              className="flex flex-col gap-7"
-            >
-              {messages.map((message, index) => (
-                <ChatMessage
-                  key={message.id}
-                  message={message}
-                  isLast={index === lastIndex}
-                  streaming={status === "streaming" && index === lastIndex}
-                  showActions={
-                    message.role === "assistant" && index === lastIndex && status === "ready"
-                  }
-                  onRegenerate={retry}
-                />
-              ))}
-            </ol>
-          ) : (
-            <div className="flex flex-col gap-8 pt-4 sm:pt-10">
-              {intro}
-              <SuggestionChips suggestions={config.suggestions} onPick={pickSuggestion} />
-            </div>
-          )}
+      <div className={cn("grid min-h-0 flex-1", hasMap && "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]")}>
+        {/* --- Conversation --- */}
+        <div className="flex min-h-0 min-w-0 flex-col">
+          <div ref={scrollRef} onScroll={handleScroll} className="chat-scroll relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            <div className="mx-auto w-full max-w-3xl px-4 pt-8 pb-10 sm:px-6 lg:px-10 lg:pt-12">
+              {hasThread ? (
+                <ol aria-live="polite" aria-label={`Conversation about ${ownerName}`} className="flex flex-col gap-8">
+                  {messages.map((message, index) => (
+                    <ChatMessage
+                      key={message.id}
+                      message={message}
+                      isLast={index === lastIndex}
+                      streaming={status === "streaming" && index === lastIndex}
+                      showActions={
+                        message.role === "assistant" && index === lastIndex && status === "ready"
+                      }
+                      onRegenerate={retry}
+                    />
+                  ))}
+                </ol>
+              ) : (
+                <>
+                  {intro}
+                  <SuggestionChips suggestions={config.suggestions} onPick={pickSuggestion} />
+                  <WorkMap
+                    data={map}
+                    hint="Tap a word to ask about it."
+                    onAsk={pickSuggestion}
+                    className="mt-12 lg:hidden"
+                    fieldClassName="h-[32.5rem] sm:h-[37.5rem]"
+                  />
+                </>
+              )}
 
-          {status === "submitted" ? (
-            <div className="mt-7 flex items-center gap-2">
-              <span
-                aria-hidden
-                className="grid size-6 shrink-0 place-items-center rounded-md bg-gradient-to-br from-primary to-phase-accent text-primary-foreground shadow-[var(--elev-1)] ring-1 ring-foreground/10 ring-inset"
+              {status === "submitted" ? (
+                <p className="mt-8 font-semibold text-muted-foreground">
+                  Reading the portfolio
+                  <span aria-hidden className="chat-ellipsis" />
+                </p>
+              ) : null}
+
+              {failure ? (
+                <div className="mt-8">
+                  <ChatNotice failure={failure} onRetry={retry} onChooseModel={() => setPickerOpen(true)} />
+                </div>
+              ) : null}
+            </div>
+          </div>
+
+          {/* --- Composer --- */}
+          <div className="relative mx-auto w-full max-w-3xl shrink-0 px-4 pb-4 sm:px-6 lg:px-10 lg:pb-8">
+            {hasThread && !pinned ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setPinned(true);
+                  scrollToBottom(true);
+                }}
+                className="action action-solid action-small absolute -top-12 left-1/2 -translate-x-1/2"
               >
-                <SparklesIcon className="size-3" />
-              </span>
-              <span className="mono-data text-[0.625rem] tracking-wide text-muted-foreground uppercase">
-                Reading the portfolio
-                <span aria-hidden className="chat-ellipsis" />
-              </span>
-            </div>
-          ) : null}
+                <ArrowDownIcon className="size-4" aria-hidden />
+                Latest
+              </button>
+            ) : null}
 
-          {failure ? (
-            <div className="mt-6">
-              <ChatNotice
-                failure={failure}
-                onRetry={retry}
-                onChooseModel={() => setPickerOpen(true)}
-              />
-            </div>
-          ) : null}
+            <ChatComposer
+              value={input}
+              onValueChange={setInput}
+              onSubmit={() => send(input)}
+              onStop={() => void stop()}
+              status={status}
+              ownerName={ownerShortName}
+              models={config.models}
+              modelId={modelId}
+              onModelChange={changeModel}
+              pickerOpen={pickerOpen}
+              onPickerOpenChange={setPickerOpen}
+              inputRef={inputRef}
+              disabled={failure?.kind === "rate-limited" || failure?.kind === "disabled"}
+            />
+          </div>
         </div>
-      </div>
 
-      {/* --- Composer --- */}
-      <div className="relative z-20 shrink-0 bg-gradient-to-t from-phase-bg via-phase-bg to-transparent pt-2">
-        <div className="relative mx-auto w-full max-w-3xl px-4 pb-3 sm:px-6 sm:pb-4">
-          {hasThread && !pinned ? (
-            <button
-              type="button"
-              onClick={() => {
-                setPinned(true);
-                scrollToBottom(true);
-              }}
-              className="absolute -top-9 left-1/2 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-border/70 bg-card/90 px-3 py-1.5 text-[0.6875rem] font-medium shadow-[var(--elev-2)] backdrop-blur transition-colors hover:border-phase-accent/40 hover:text-phase-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-            >
-              <ArrowDownIcon className="size-3" aria-hidden />
-              Latest
-            </button>
-          ) : null}
-
-          <ChatComposer
-            value={input}
-            onValueChange={setInput}
-            onSubmit={() => send(input)}
-            onStop={() => void stop()}
-            status={status}
-            ownerName={ownerShortName}
-            models={config.models}
-            modelId={modelId}
-            onModelChange={changeModel}
-            pickerOpen={pickerOpen}
-            onPickerOpenChange={setPickerOpen}
-            inputRef={inputRef}
-            disabled={failure?.kind === "rate-limited" || failure?.kind === "disabled"}
-          />
-        </div>
+        {/* --- Map --- */}
+        {hasMap ? (
+          <aside
+            aria-label="Map of the portfolio"
+            className="hidden min-h-0 overflow-y-auto bg-card px-10 pt-10 pb-6 [--map-surface:var(--phase-lift)] lg:block"
+          >
+            <WorkMap
+              data={map}
+              hint={
+                hasThread
+                  ? "Lit words are what this answer is about. Select any word to ask about it."
+                  : "Everything in the portfolio, placed by what it shares. Select a word to ask about it."
+              }
+              lit={lit}
+              onAsk={pickSuggestion}
+              className="min-h-full"
+              fieldClassName="flex-1"
+            />
+          </aside>
+        ) : null}
       </div>
     </div>
   );

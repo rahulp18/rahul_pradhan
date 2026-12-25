@@ -37,16 +37,24 @@ const PHASE_ICONS: Record<Phase, LucideIcon> = {
   night: MoonIcon,
 };
 
-const TRIGGER_CLASS =
-  "inline-flex h-9 w-40 items-center gap-2 rounded-full border border-border bg-background/70 px-3 text-sm font-medium shadow-xs backdrop-blur";
 /**
- * `compact`: collapse to an icon-only circle below `sm`. The tour HUD shares its top row with the
- * name chip, "Skip tour" and the voice toggle, which together overflow 320 px at full width. The
- * trigger's `aria-label` already states the phase, so nothing is lost when the text is hidden.
+ * Canvas and two accents of each phase, in its base mode, for the menu. These
+ * repeat values from `globals.css` because a menu has to show five palettes at
+ * once and the page can only wear one. Change them together.
  */
-const TRIGGER_COMPACT = "w-9 justify-center px-0 sm:w-40 sm:justify-start sm:px-3";
+const PHASE_SWATCH: Record<Phase, readonly [string, string, string]> = {
+  dawn: ["oklch(0.915 0.045 18)", "oklch(0.5 0.2 18)", "oklch(0.42 0.078 205)"],
+  morning: ["oklch(0.945 0.075 98)", "oklch(0.44 0.21 265)", "oklch(0.52 0.165 35)"],
+  afternoon: ["oklch(0.918 0.045 225)", "oklch(0.53 0.19 33)", "oklch(0.42 0.095 155)"],
+  evening: ["oklch(0.25 0.08 345)", "oklch(0.81 0.14 62)", "oklch(0.82 0.09 315)"],
+  night: ["oklch(0.215 0.04 175)", "oklch(0.87 0.13 92)", "oklch(0.81 0.09 215)"],
+};
 
-/** Compact theme control: Auto, Light, Dark, or pin a time of day. */
+const TRIGGER_CLASS = "inline-flex h-9 items-center gap-2 rounded-md px-2 text-sm font-semibold sm:w-28 sm:justify-end";
+/** `compact`: icon only below `sm`. The trigger's `aria-label` already states the phase. */
+const TRIGGER_COMPACT = "w-9 justify-center";
+
+/** Theme control: follow the clock, force light or dark, or pin a time of day. */
 export function ThemeSwitcher({ className, compact = false }: { className?: string; compact?: boolean }) {
   const isClient = useIsClient();
   const { preference, phase, setPreference } = usePortfolioTheme();
@@ -73,26 +81,16 @@ export function ThemeSwitcher({ className, compact = false }: { className?: stri
         className={cn(
           TRIGGER_CLASS,
           compact && TRIGGER_COMPACT,
-          "cursor-pointer outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-phase-accent/50 data-popup-open:bg-muted",
+          "cursor-pointer transition-colors hover:bg-muted data-popup-open:bg-muted",
           className,
         )}
       >
-        <Icon className="size-4 text-phase-accent" aria-hidden />
-        <span className={cn("flex-1 truncate text-left", compact && "hidden sm:inline")}>
+        <Icon className="size-4.5 shrink-0" aria-hidden />
+        <span className="hidden truncate sm:inline">
           {PHASE_LABELS[phase].label}
         </span>
-        {isAuto ? (
-          <span
-            className={cn(
-              "rounded-full bg-phase-accent-soft px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-phase-accent",
-              compact && "hidden sm:inline",
-            )}
-          >
-            Auto
-          </span>
-        ) : null}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" sideOffset={8} className="w-48">
+      <DropdownMenuContent align="end" sideOffset={8} className="w-56">
         <DropdownMenuRadioGroup
           value={preference}
           onValueChange={(value) => {
@@ -109,7 +107,7 @@ export function ThemeSwitcher({ className, compact = false }: { className?: stri
           <DropdownMenuGroup>
             <DropdownMenuLabel>Time of day</DropdownMenuLabel>
             {PHASES.map((p) => (
-              <Option key={p} value={p} icon={PHASE_ICONS[p]} label={PHASE_LABELS[p].label} />
+              <Option key={p} value={p} icon={PHASE_ICONS[p]} label={PHASE_LABELS[p].label} swatch={PHASE_SWATCH[p]} />
             ))}
           </DropdownMenuGroup>
         </DropdownMenuRadioGroup>
@@ -129,15 +127,27 @@ function Option({
   value,
   icon: Icon,
   label,
+  swatch,
 }: {
   value: ThemePreference;
   icon: LucideIcon;
   label: string;
+  swatch?: readonly [string, string, string];
 }) {
   return (
     <DropdownMenuRadioItem value={value}>
       <Icon aria-hidden />
       {label}
+      {swatch ? (
+        <span
+          aria-hidden
+          className="mr-5 ml-auto flex items-center gap-1 rounded-[4px] border border-foreground/25 px-1.5 py-1"
+          style={{ backgroundColor: swatch[0] }}
+        >
+          <span className="h-2 w-3 rounded-[2px]" style={{ backgroundColor: swatch[1] }} />
+          <span className="h-2 w-3 rounded-full" style={{ backgroundColor: swatch[2] }} />
+        </span>
+      ) : null}
     </DropdownMenuRadioItem>
   );
 }

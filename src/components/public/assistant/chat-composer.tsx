@@ -5,7 +5,6 @@ import type { ChatStatus } from "ai";
 import { ArrowUpIcon, SquareIcon } from "lucide-react";
 import { MAX_MESSAGE_CHARS } from "@/lib/assistant-limits";
 import type { AssistantModel, AssistantModelId } from "@/lib/assistant-models";
-import { CornerTicks } from "@/components/public/sections/section-shell";
 import { ModelPicker } from "./model-picker";
 import { cn } from "cn";
 
@@ -87,10 +86,9 @@ export function ChatComposer({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="panel panel-glass relative overflow-hidden">
-      <CornerTicks className="[--tick-inset:0.5rem] [--tick-len:9px]" />
+    <form onSubmit={handleSubmit} className="rounded-lg border-2 border-foreground bg-card focus-within:border-phase-accent">
 
-      <div className="flex items-end gap-2 p-2">
+      <div className="flex items-end gap-2 p-2.5">
         <label htmlFor="assistant-input" className="sr-only">
           Ask a question about {ownerName}
         </label>
@@ -106,7 +104,7 @@ export function ChatComposer({
           aria-describedby="assistant-input-note"
           autoComplete="off"
           spellCheck
-          className="min-h-11 w-full min-w-0 flex-1 resize-none self-center bg-transparent px-2.5 py-2.5 text-base leading-6 sm:text-[0.9375rem] text-foreground outline-none placeholder:text-muted-foreground/60"
+          className="min-h-11 w-full min-w-0 flex-1 resize-none self-center bg-transparent px-2 py-2.5 text-base leading-6 text-foreground outline-none! placeholder:text-muted-foreground"
           style={{ maxHeight: MAX_INPUT_HEIGHT }}
         />
 
@@ -115,7 +113,7 @@ export function ChatComposer({
             type="button"
             onClick={onStop}
             aria-label="Stop generating"
-            className="grid size-10 shrink-0 place-items-center rounded-full border border-border/80 bg-card/80 text-foreground transition-colors hover:border-phase-accent/40 hover:text-phase-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+            className="grid size-11 shrink-0 place-items-center rounded-md border-2 border-foreground transition-colors hover:bg-foreground hover:text-background"
           >
             <SquareIcon className="size-3.5 fill-current" aria-hidden />
           </button>
@@ -125,18 +123,18 @@ export function ChatComposer({
             disabled={!canSend}
             aria-label="Send question"
             className={cn(
-              "grid size-10 shrink-0 place-items-center rounded-full transition duration-300 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
+              "grid size-11 shrink-0 place-items-center rounded-md transition-colors",
               canSend
-                ? "bg-primary text-primary-foreground hover:-translate-y-0.5 hover:bg-primary/90"
-                : "cursor-not-allowed border border-border/70 bg-card/60 text-muted-foreground/50",
+                ? "bg-phase-accent text-phase-accent-foreground hover:bg-foreground hover:text-background"
+                : "cursor-not-allowed bg-muted text-muted-foreground",
             )}
           >
-            <ArrowUpIcon className="size-4" aria-hidden />
+            <ArrowUpIcon className="size-5" aria-hidden />
           </button>
         )}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-t border-border/60 px-2 py-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t px-2.5 py-2">
         <ModelPicker
           models={models}
           value={modelId}
@@ -149,14 +147,14 @@ export function ChatComposer({
         <p
           id="assistant-input-note"
           className={cn(
-            "mono-data min-w-0 flex-1 text-right text-[0.5625rem] tracking-wide uppercase",
-            tooLong ? "text-destructive" : "text-muted-foreground/60",
+            "min-w-0 flex-1 text-right text-xs",
+            tooLong ? "font-semibold text-destructive" : "text-muted-foreground",
           )}
         >
           {trimmed.length > MAX_MESSAGE_CHARS * 0.8 ? (
             <>
               {trimmed.length} / {MAX_MESSAGE_CHARS}
-              {tooLong ? " - too long to send" : ""}
+              {tooLong ? ", too long to send" : ""}
             </>
           ) : (
             <>
