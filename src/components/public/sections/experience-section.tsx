@@ -1,10 +1,14 @@
-import { safeHref } from "@/lib/safe-href";
+import type { CSSProperties } from "react";
 import Image from "next/image";
 import { ArrowUpRightIcon } from "lucide-react";
-import type { PublicExperience } from "@/db/public-types";
-import { durationLabel, formatRange } from "@/lib/format";
+import { cn } from "cn";
 import { Markdown } from "@/components/public/markdown";
-import { AccentBadge, ExternalLinkHint, LogoTile, Monogram, SectionShell, TechChips } from "./section-shell";
+import { techNames } from "@/db/dto";
+import type { PublicEducation, PublicExperience } from "@/db/public-types";
+import { durationLabel, formatRange } from "@/lib/format";
+import { careerSpans, yearsOfExperience } from "@/lib/portfolio-stats";
+import { safeHref } from "@/lib/safe-href";
+import { ExternalLinkHint, LogoTile, SectionShell, Tag, TechLine } from "./section-shell";
 
 function typeLabel(t: string): string {
   const words = t.replace(/[-_]/g, " ");
@@ -14,144 +18,178 @@ function typeLabel(t: string): string {
 }
 
 /**
- * Career timeline.
- *
- * The company logo *is* the timeline node - it sits centred on the spine
- * instead of a generic dot, so the rail itself carries brand recognition and
- * the eye can scan employers without reading a word.
+ * Studies and jobs as bars on one true time axis. Lengths and gaps are to
+ * scale, which is the thing a list of date ranges cannot show.
  */
-export function ExperienceSection({
+function CareerChart({
   experiences,
+  education,
   generatedAt,
 }: {
   experiences: PublicExperience[];
+  education: PublicEducation[];
+  generatedAt: string;
+}) {
+  const { spans, ticks } = careerSpans(experiences, education, generatedAt);
+  if (spans.length < 2) return null;
+
+  return (
+    <figure className="reveal print:break-inside-avoid">
+      <div className="relative">
+        {/* Year rules run the full height, behind the bars. */}
+        <div aria-hidden className="absolute inset-0">
+          {ticks.map((tick) => (
+            <span
+              key={tick.label}
+              className={cn("absolute inset-y-0 w-px bg-border", tick.minor && "hidden sm:block")}
+              style={{ left: `${tick.at}%` }}
+            />
+          ))}
+        </div>
+
+        <ol className="relative space-y-4 pt-2 pb-6">
+          {spans.map((span, i) => {
+            // A late start would push its label off the right edge, so those
+            // are set from the end of the bar instead.
+            const fromEnd = span.start > 55;
+            const style = { "--start": span.start, "--end": span.end, "--i": i } as CSSProperties;
+            const bar = cn(
+              "career-bar",
+              span.kind === "job" ? "rounded-full bg-phase-second" : "rounded-[3px] bg-muted-foreground",
+              span.current && "rounded-r-none",
+            );
+            return (
+              <li key={span.id} className="relative h-13" style={style}>
+                <p
+                  className="absolute top-0 truncate text-[0.9375rem]/6"
+                  style={
+                    fromEnd
+                      ? { right: `${100 - span.end}%`, maxWidth: `${span.end}%` }
+                      : { left: `${span.start}%`, maxWidth: `${100 - span.start}%` }
+                  }
+                >
+                  <span className="bg-phase-bg font-bold in-[.career-band]:bg-card">{span.place}</span>
+                  <span className="hidden bg-phase-bg text-muted-foreground in-[.career-band]:bg-card sm:inline">
+                    {" "}
+                    {span.title}
+                  </span>
+                  <span className="sr-only">, {span.range}</span>
+                </p>
+                <span aria-hidden className={bar} />
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+
+      <div aria-hidden className="relative h-6 border-t-2 border-foreground text-sm font-semibold">
+        {ticks.map((tick) => (
+          <span
+            key={tick.label}
+            className={cn("absolute top-1.5 -translate-x-1/2 first:translate-x-0", tick.minor && "hidden sm:block")}
+            style={{ left: `${tick.at}%` }}
+          >
+            {tick.label}
+          </span>
+        ))}
+        <span className="absolute top-1.5 right-0">Now</span>
+      </div>
+    </figure>
+  );
+}
+
+export function ExperienceSection({
+  experiences,
+  education,
+  generatedAt,
+}: {
+  experiences: PublicExperience[];
+  education: PublicEducation[];
   generatedAt: string;
 }) {
   if (experiences.length === 0) return null;
+  const years = yearsOfExperience(experiences, generatedAt);
+
   return (
     <SectionShell
       id="experience"
-      index="02"
-      eyebrow="Career"
-      title="Experience"
-      lead="Roles, the problems they put in front of me, and what shipped."
-      meta={`${experiences.length} ${experiences.length === 1 ? "role" : "roles"}`}
+      title={years >= 2 ? `${years} years of building` : "Career"}
+      className="career-band bg-card"
     >
-      <ol className="stagger relative space-y-6 sm:space-y-8">
-        <span aria-hidden className="spine left-[1.375rem] sm:left-[1.75rem]" />
+      <CareerChart experiences={experiences} education={education} generatedAt={generatedAt} />
 
+      <ol className="mt-16 sm:mt-20">
         {experiences.map((e) => {
           const duration = durationLabel(e.startDate, e.endDate, generatedAt);
-          const current = e.endDate === null;
+          const url = e.companyUrl ? safeHref(e.companyUrl) : null;
+          const place = e.isRemote ? "Remote" : e.location;
           return (
-            <li key={e.id} className="reveal-item relative pl-16 sm:pl-[5.25rem]">
-              <span
-                aria-hidden
-                className="absolute top-6 left-0 grid size-11 place-items-center sm:size-14"
-              >
-                {current ? (
-                  <span className="absolute inset-0 animate-ping rounded-xl bg-phase-accent/15 [animation-duration:3s]" />
+            <li
+              key={e.id}
+              id={`job-${e.id}`}
+              className="grid gap-x-10 gap-y-4 border-t py-9 first:border-t-0 first:pt-0 md:grid-cols-12"
+            >
+              <div className="md:col-span-4 lg:col-span-3">
+                <p className="font-bold">
+                  <time dateTime={e.startDate}>{formatRange(e.startDate, e.endDate)}</time>
+                </p>
+                {duration ? <p className="mt-0.5 text-muted-foreground">{duration}</p> : null}
+                {e.endDate === null ? (
+                  <div className="mt-2.5">
+                    <Tag kind="job">Current</Tag>
+                  </div>
                 ) : null}
-                {e.logoUrl ? (
-                  <LogoTile className="relative size-11 sm:size-14">
-                    <Image
-                      src={e.logoUrl}
-                      alt=""
-                      width={56}
-                      height={56}
-                      sizes="56px"
-                      unoptimized
-                      className="size-full rounded-lg object-contain"
-                    />
-                  </LogoTile>
-                ) : (
-                  <Monogram name={e.company} className="relative size-11 text-sm sm:size-14 sm:text-base" />
-                )}
-              </span>
+              </div>
 
-              <article className="panel lift sheen relative p-5 sm:p-7">
-                <div className="relative flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0 md:col-span-8 lg:col-span-9">
+                <div className="flex items-start gap-4">
+                  {e.logoUrl ? (
+                    <LogoTile className="size-12">
+                      <Image
+                        src={e.logoUrl}
+                        alt=""
+                        width={48}
+                        height={48}
+                        sizes="48px"
+                        unoptimized
+                        className="size-full object-contain"
+                      />
+                    </LogoTile>
+                  ) : null}
                   <div className="min-w-0">
-                    <h3 className="text-lg font-semibold tracking-tight text-balance sm:text-xl">{e.role}</h3>
-                    <p className="mt-1.5 text-sm text-muted-foreground">
-                      {e.companyUrl ? (
-                        <a
-                          href={safeHref(e.companyUrl) ?? undefined}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="group inline-flex items-center gap-1 font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:text-phase-accent hover:decoration-phase-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                        >
+                    <h3 className="wide text-[clamp(1.375rem,2.2vw,1.875rem)] leading-tight">{e.role}</h3>
+                    <p className="mt-1.5 text-[1.0625rem]">
+                      {url ? (
+                        <a href={url} target="_blank" rel="noopener noreferrer" className="text-link">
                           {e.company}
-                          <ArrowUpRightIcon
-                            className="size-3.5 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                            aria-hidden
-                          />
+                          <ArrowUpRightIcon className="ml-0.5 inline size-4" aria-hidden />
                           <ExternalLinkHint />
                         </a>
                       ) : (
-                        <span className="font-medium text-foreground">{e.company}</span>
+                        <span className="font-semibold">{e.company}</span>
                       )}
-                      <span aria-hidden> · </span>
-                      <span>{typeLabel(e.employmentType)}</span>
-                      {e.location ? (
-                        <>
-                          <span aria-hidden> · </span>
-                          <span>{e.location}</span>
-                        </>
-                      ) : null}
+                      <span className="text-muted-foreground">
+                        , {typeLabel(e.employmentType).toLowerCase()}
+                        {place ? `, ${place}` : ""}
+                      </span>
                     </p>
-                  </div>
-
-                  <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-col sm:items-end sm:gap-1.5">
-                    <time dateTime={e.startDate} className="eyebrow whitespace-nowrap text-muted-foreground">
-                      {formatRange(e.startDate, e.endDate)}
-                    </time>
-                    <div className="flex flex-wrap items-center gap-2">
-                      {duration ? (
-                        <span className="mono-data rounded-md bg-muted px-2 py-0.5 text-[0.6875rem] text-muted-foreground">
-                          {duration}
-                        </span>
-                      ) : null}
-                      {e.isRemote ? <AccentBadge>Remote</AccentBadge> : null}
-                      {current ? (
-                        <AccentBadge>
-                          <span className="size-1.5 rounded-full bg-phase-accent" aria-hidden />
-                          Current
-                        </AccentBadge>
-                      ) : null}
-                    </div>
                   </div>
                 </div>
 
-                {e.description ||
-                e.highlights.length > 0 ||
-                e.techStack.length > 0 ||
-                e.skills.length > 0 ? (
-                  <div className="relative mt-5 space-y-5 border-t border-border/70 pt-5">
-                    {e.description ? <Markdown className="text-sm/7">{e.description}</Markdown> : null}
-
-                    {e.highlights.length > 0 ? (
-                      <ul className="space-y-2.5">
-                        {e.highlights.map((h) => (
-                          <li key={h} className="flex gap-3 text-sm/7 text-muted-foreground">
-                            <span
-                              aria-hidden
-                              className="mt-[0.6875rem] size-1.5 shrink-0 rotate-45 rounded-[1px] bg-phase-accent"
-                            />
-                            <span className="min-w-0 break-words">{h}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : null}
-
-                    <TechChips
-                      skills={e.skills}
-                      techStack={e.techStack}
-                      label={`Skills and technologies used at ${e.company}`}
-                    />
-                  </div>
+                {e.description ? (
+                  <Markdown className="mt-4 max-w-[66ch] text-[1.0625rem] text-foreground">{e.description}</Markdown>
                 ) : null}
-              </article>
+                {e.highlights.length > 0 ? (
+                  <ul className="mt-4 max-w-[66ch] list-disc space-y-1.5 pl-5 text-[1.0625rem]/7 marker:text-phase-second">
+                    {e.highlights.map((h) => (
+                      <li key={h} className="pl-1 break-words">
+                        {h}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                <TechLine names={techNames(e.techStack, e.skills)} className="mt-4" />
+              </div>
             </li>
           );
         })}

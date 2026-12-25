@@ -12,7 +12,6 @@ import {
   ZapIcon,
   type LucideIcon,
 } from "lucide-react";
-import { CornerTicks } from "@/components/public/sections/section-shell";
 import { describeReset, type ChatFailure } from "./chat-failure";
 import { cn } from "cn";
 
@@ -30,8 +29,7 @@ import { cn } from "cn";
  * buttons.
  */
 
-const noticeButton =
-  "inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border/80 bg-card/70 px-3 text-xs font-medium transition duration-300 hover:-translate-y-0.5 hover:border-phase-accent/40 hover:text-phase-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none";
+const noticeButton = "action action-small";
 
 /** Ticks once a second, and only while there is something to count down to. */
 function Countdown({ resetAt }: { resetAt: Date | null }) {
@@ -46,7 +44,7 @@ function Countdown({ resetAt }: { resetAt: Date | null }) {
   const label = describeReset(resetAt, now);
   if (!label) return null;
   return (
-    <p className="mono-data mt-2 text-[0.625rem] tracking-wide text-muted-foreground/80 uppercase">
+    <p className="mt-2 font-semibold tabular-nums">
       Resets {label}
     </p>
   );
@@ -68,26 +66,13 @@ function NoticeCard({
   return (
     <div
       role="status"
-      className={cn(
-        "panel relative overflow-hidden p-4",
-        tone === "warning" && "border-destructive/20",
-      )}
+      className={cn("rounded-lg border-2 bg-card p-5", tone === "warning" ? "border-destructive" : "border-foreground")}
     >
-      <CornerTicks className="[--tick-inset:0.5rem] [--tick-len:8px]" />
       <div className="flex gap-3">
-        <span
-          className={cn(
-            "mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg ring-1 ring-border/80 ring-inset",
-            tone === "warning"
-              ? "bg-destructive/10 text-destructive"
-              : "bg-phase-accent-soft/70 text-phase-accent",
-          )}
-        >
-          <Icon className="size-3.5" aria-hidden />
-        </span>
+        <Icon className={cn("mt-0.5 size-5 shrink-0", tone === "warning" && "text-destructive")} aria-hidden />
         <div className="min-w-0 flex-1">
-          <h3 className="text-sm font-semibold tracking-tight">{title}</h3>
-          <div className="mt-1 text-[0.8125rem]/6 text-muted-foreground">{children}</div>
+          <h2 className="text-base font-bold">{title}</h2>
+          <div className="mt-1 text-[0.9375rem]/6">{children}</div>
           {actions ? <div className="mt-3 flex flex-wrap gap-2">{actions}</div> : null}
         </div>
       </div>

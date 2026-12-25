@@ -4,16 +4,13 @@ import { useSyncExternalStore } from "react";
 
 const subscribe = () => () => {};
 
-/** Formats an ISO timestamp with the visitor's locale (client only, no hydration mismatch). */
+/** Formats the date with the visitor's locale (client only, no hydration mismatch). */
 export function UpdatedAt({ iso }: { iso: string }) {
   const text = useSyncExternalStore(
     subscribe,
     () =>
-      new Date(iso).toLocaleString(undefined, {
-        dateStyle: "medium",
-        timeStyle: "medium",
-      }),
-    () => iso,
+      new Date(iso).toLocaleDateString(undefined, { dateStyle: "medium" }),
+    () => iso.slice(0, 10),
   );
   return (
     <time dateTime={iso} suppressHydrationWarning>

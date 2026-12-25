@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { isToolUIPart } from "ai";
-import { CheckIcon, CopyIcon, RotateCcwIcon, SparklesIcon } from "lucide-react";
+import { CheckIcon, CopyIcon, RotateCcwIcon } from "lucide-react";
 import { Markdown } from "@/components/public/markdown";
 import { ToolResult, type AssistantToolPart } from "./results/tool-result";
 import { messageText, type AssistantUIMessage } from "./types";
@@ -24,7 +24,7 @@ import { cn } from "cn";
  */
 
 const actionButton =
-  "inline-flex min-h-8 items-center gap-1.5 rounded-full border border-transparent px-2.5 text-[0.6875rem] font-medium text-muted-foreground transition-colors hover:border-border/70 hover:text-phase-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none";
+  "inline-flex min-h-9 items-center gap-1.5 rounded-md px-2 text-sm font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground";
 
 function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
@@ -44,9 +44,9 @@ function CopyButton({ text }: { text: string }) {
       }}
     >
       {copied ? (
-        <CheckIcon className="size-3 text-phase-accent" aria-hidden />
+        <CheckIcon className="size-4" aria-hidden />
       ) : (
-        <CopyIcon className="size-3" aria-hidden />
+        <CopyIcon className="size-4" aria-hidden />
       )}
       {copied ? "Copied" : "Copy"}
     </button>
@@ -69,7 +69,7 @@ export function ChatMessage({
   if (message.role === "user") {
     return (
       <li className="flex justify-end">
-        <div className="max-w-[85%] rounded-2xl rounded-br-md border border-phase-accent/25 bg-phase-accent-soft/70 px-4 py-2.5 text-[0.9375rem]/7 break-words whitespace-pre-wrap text-foreground shadow-[var(--elev-1)]">
+        <div className="max-w-[85%] rounded-lg bg-phase-accent px-4 py-2.5 text-base/7 font-medium break-words whitespace-pre-wrap text-phase-accent-foreground">
           {messageText(message)}
         </div>
       </li>
@@ -84,25 +84,17 @@ export function ChatMessage({
   );
 
   return (
-    <li className="group/turn">
-      <div className="mb-2 flex items-center gap-2">
-        <span
-          aria-hidden
-          className="grid size-6 shrink-0 place-items-center rounded-md bg-gradient-to-br from-primary to-phase-accent text-primary-foreground shadow-[var(--elev-1)] ring-1 ring-foreground/10 ring-inset"
-        >
-          <SparklesIcon className="size-3" />
-        </span>
-        <span className="eyebrow text-muted-foreground/70">Assistant</span>
-      </div>
+    <li>
+      <span className="sr-only">Assistant:</span>
 
-      <div className="flex flex-col gap-3.5 sm:pl-8">
+      <div className="flex flex-col gap-5">
         {message.parts.map((part, index) => {
           if (part.type === "text") {
             if (!part.text.trim()) return null;
             return (
               <Markdown
                 key={`text-${index}`}
-                className="text-[0.9375rem]/7 text-foreground"
+                className="max-w-[66ch] text-[1.0625rem] text-foreground"
               >
                 {part.text}
               </Markdown>
@@ -123,10 +115,10 @@ export function ChatMessage({
         ) : null}
 
         {showActions ? (
-          <div className="-ml-2.5 flex items-center gap-1 transition-opacity [@media(hover:hover)]:opacity-0 duration-200 group-focus-within/turn:opacity-100 group-hover/turn:opacity-100 focus-within:opacity-100">
+          <div className="-ml-2 flex items-center gap-1">
             <CopyButton text={text} />
             <button type="button" className={actionButton} onClick={onRegenerate}>
-              <RotateCcwIcon className="size-3" aria-hidden />
+              <RotateCcwIcon className="size-4" aria-hidden />
               Retry
             </button>
           </div>

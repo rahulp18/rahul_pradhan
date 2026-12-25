@@ -35,8 +35,7 @@ function toolName(part: AssistantToolPart): keyof AssistantUITools {
 
 function ToolStatus({ label }: { label: string }) {
   return (
-    <p className="mono-data inline-flex items-center gap-2 rounded-full border border-border/70 bg-card/60 px-3 py-1.5 text-[0.625rem] tracking-wide text-muted-foreground uppercase backdrop-blur-sm">
-      <span className="status-dot" aria-hidden />
+    <p className="font-semibold text-muted-foreground">
       {label}
       <span aria-hidden className="chat-ellipsis" />
     </p>
@@ -45,8 +44,8 @@ function ToolStatus({ label }: { label: string }) {
 
 function ToolFailed({ label }: { label: string }) {
   return (
-    <p className="mono-data inline-flex items-center gap-2 rounded-full border border-destructive/30 bg-destructive/5 px-3 py-1.5 text-[0.625rem] tracking-wide text-destructive uppercase">
-      <TriangleAlertIcon className="size-3" aria-hidden />
+    <p className="inline-flex items-center gap-2 font-semibold text-destructive">
+      <TriangleAlertIcon className="size-4" aria-hidden />
       {label} failed
     </p>
   );

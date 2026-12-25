@@ -5,7 +5,9 @@
 ## Project
 A personal portfolio, served as a single 2D site at `/`: About, Experience, Education, Projects, Skills, Contact, plus `/projects/[slug]` detail pages. All content is resume data the single owner edits in a private admin dashboard. The site's theme follows the visitor's local time of day (five phases), with a manual override.
 
-**The 3D robot tour was removed on 2026-12-08** at the owner's request, along with `src/three`, `src/store`, the tour panels, the `guide_script` table, and the three/R3F/drei/gsap/zustand dependencies. The old `/classic` URL permanently redirects to `/`. A full visual redesign is planned; the owner will specify the direction.
+**The 3D robot tour was removed on 2026-12-08** at the owner's request, along with `src/three`, `src/store`, the tour panels, the `guide_script` table, and the three/R3F/drei/gsap/zustand dependencies. The old `/classic` URL permanently redirects to `/`.
+
+**The visual redesign was built on 2026-12-25.** The owner chose "Map of my work" (the hero is a map of projects, jobs and skills placed by what they share; the chat page lights the same map) and "Five real colour worlds" (each time-of-day phase is a full palette). Layout: `src/lib/work-map.ts`. Palette rules: [src/theme/README.md](src/theme/README.md).
 
 - **Roadmap:** [prompt/phases.md](prompt/phases.md), 12 phases built **one per session**.
 - **Phase prompts:** `prompt/phase-N.md`. Each is the spec for its phase, including a Definition of done.

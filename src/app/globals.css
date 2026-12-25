@@ -7,13 +7,15 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-newsreader), ui-serif, Georgia, "Times New Roman", serif;
+  --font-heading: var(--font-title);
   --color-phase-bg: var(--phase-bg);
   --color-phase-accent: var(--phase-accent);
   --color-phase-accent-foreground: var(--phase-accent-foreground);
   --color-phase-accent-soft: var(--phase-accent-soft);
+  --color-phase-second: var(--phase-second);
+  --color-phase-second-foreground: var(--phase-second-foreground);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -53,19 +55,17 @@
 }
 
 /* ---------------------------------------------------------------------------
- * Palette
+ * Neutral palette (the admin, and the fallback for everything)
  *
  * Everything is OKLCH so lightness is *perceptual*: two tokens with the same L
- * read as equally bright at any hue, which is what keeps the five time-of-day
- * phases balanced instead of one phase shouting.
+ * read as equally bright at any hue.
  *
  * Two deliberate choices for reading comfort:
  *   1. No pure white and no pure black. The light canvas is L 0.988 and ink is
  *      L 0.235 (~16:1, not the ~20:1 of #000 on #fff). Max contrast is not max
  *      comfort - it is what causes halation and eye fatigue on long reads.
- *   2. Every neutral carries a trace of the accent hue (chroma 0.004-0.026).
- *      A dead-grey chrome next to a blue/violet 3D scene reads as "broken";
- *      a hinted neutral reads as one designed system.
+ *   2. Every neutral carries a trace of blue (chroma 0.004-0.026), so the
+ *      chrome never reads as dead grey.
  * ------------------------------------------------------------------------ */
 
 :root {
@@ -167,146 +167,218 @@
   --sidebar-ring: oklch(0.68 0.14 262);
 }
 
-/*
- * Time-of-day theme (set on <html> by the no-flash script / theme store):
- *   data-phase = dawn | morning | afternoon | evening | night, plus `.dark`.
+/* ===========================================================================
+ * Five colour worlds
  *
- * Phase tokens drive highlights only (links, badges, glows, page canvas);
- * --primary and --ring stay neutral so the admin never shifts under the owner.
+ * The no-flash script / theme store sets `data-phase` (dawn, morning,
+ * afternoon, evening, night) and `.dark` on <html>. Each pair is a complete
+ * palette - canvas, raised surface, ink, quiet ink and two accents - so the
+ * time of day changes the whole room, not the tint of a link:
  *
- * Hues are spread around the wheel with >= 26 deg between neighbours so the
- * five phases are told apart at a glance, and they read as a day: rose dawn ->
- * indigo morning -> azure noon -> magenta dusk -> deep indigo night. Within a
- * mode every accent shares one lightness (0.47 light / 0.80 dark), so no phase
- * is heavier than another and each clears AA both as text on its canvas and as
- * a surface under its own foreground.
- */
+ *   dawn       pink sky, oxblood ink, crimson and teal
+ *   morning    pale yellow, navy ink, cobalt and burnt orange
+ *   afternoon  noon blue, vermilion and leaf green
+ *   evening    plum, marigold and lilac
+ *   night      bottle green, lamp yellow and pool blue
+ *
+ * The first accent always means *projects*, the second always means *jobs*.
+ *
+ * Every pair was computed, not eyeballed: ink clears 11:1 on both surfaces,
+ * quiet ink 6:1, and each accent 4.5:1 both as text on the canvas and as a
+ * fill under its own foreground. Re-check those if you touch a number.
+ * ========================================================================= */
+
+/* Fallback for a page with no phase at all. */
 :root {
   --phase-bg: var(--background);
+  --phase-lift: var(--card);
+  --phase-ink: var(--foreground);
+  --phase-quiet: var(--muted-foreground);
   --phase-accent: var(--primary);
   --phase-accent-foreground: var(--primary-foreground);
+  --phase-second: var(--primary);
+  --phase-second-foreground: var(--primary-foreground);
   --phase-accent-soft: var(--muted);
-  --phase-glow: oklch(0.72 0.02 262 / 0.2);
+  --font-ui: var(--font-geist-sans);
+  --font-title: var(--font-newsreader), ui-serif, Georgia, "Times New Roman", serif;
 }
 
 :root[data-phase="dawn"] {
-  --phase-bg: oklch(0.976 0.009 330);
-  --phase-accent: oklch(0.47 0.17 330);
-  --phase-accent-foreground: oklch(0.99 0.012 330);
-  --phase-accent-soft: oklch(0.953 0.034 330);
-  --phase-glow: oklch(0.72 0.16 330 / 0.28);
-}
-
-:root[data-phase="morning"] {
-  --phase-bg: oklch(0.976 0.009 240);
-  --phase-accent: oklch(0.47 0.165 240);
-  --phase-accent-foreground: oklch(0.99 0.012 240);
-  --phase-accent-soft: oklch(0.953 0.034 240);
-  --phase-glow: oklch(0.72 0.15 240 / 0.28);
-}
-
-:root[data-phase="afternoon"] {
-  --phase-bg: oklch(0.976 0.009 205);
-  --phase-accent: oklch(0.47 0.11 205);
-  --phase-accent-foreground: oklch(0.99 0.012 205);
-  --phase-accent-soft: oklch(0.953 0.032 205);
-  --phase-glow: oklch(0.74 0.12 205 / 0.28);
-}
-
-:root[data-phase="evening"] {
-  --phase-bg: oklch(0.976 0.009 300);
-  --phase-accent: oklch(0.47 0.185 300);
-  --phase-accent-foreground: oklch(0.99 0.012 300);
-  --phase-accent-soft: oklch(0.953 0.036 300);
-  --phase-glow: oklch(0.72 0.17 300 / 0.28);
-}
-
-:root[data-phase="night"] {
-  --phase-bg: oklch(0.976 0.009 266);
-  --phase-accent: oklch(0.47 0.19 266);
-  --phase-accent-foreground: oklch(0.99 0.012 266);
-  --phase-accent-soft: oklch(0.953 0.036 266);
-  --phase-glow: oklch(0.72 0.17 266 / 0.28);
+  --phase-bg: oklch(0.915 0.045 18);
+  --phase-lift: oklch(0.955 0.026 22);
+  --phase-ink: oklch(0.25 0.075 12);
+  --phase-quiet: oklch(0.44 0.075 12);
+  --phase-accent: oklch(0.5 0.2 18);
+  --phase-accent-foreground: oklch(0.975 0.018 20);
+  --phase-second: oklch(0.42 0.078 205);
+  --phase-second-foreground: oklch(0.97 0.02 200);
 }
 
 :root[data-phase="dawn"].dark {
-  --phase-bg: oklch(0.175 0.024 330);
-  --phase-accent: oklch(0.8 0.12 330);
-  --phase-accent-foreground: oklch(0.19 0.035 330);
-  --phase-accent-soft: oklch(0.278 0.045 330);
-  --phase-glow: oklch(0.7 0.17 330 / 0.32);
+  --phase-bg: oklch(0.225 0.058 12);
+  --phase-lift: oklch(0.28 0.066 12);
+  --phase-ink: oklch(0.94 0.025 30);
+  --phase-quiet: oklch(0.79 0.045 20);
+  --phase-accent: oklch(0.77 0.135 20);
+  --phase-accent-foreground: oklch(0.2 0.055 12);
+  --phase-second: oklch(0.82 0.08 195);
+  --phase-second-foreground: oklch(0.22 0.04 200);
+}
+
+:root[data-phase="morning"] {
+  --phase-bg: oklch(0.945 0.075 98);
+  --phase-lift: oklch(0.972 0.042 98);
+  --phase-ink: oklch(0.25 0.09 268);
+  --phase-quiet: oklch(0.44 0.08 268);
+  --phase-accent: oklch(0.44 0.21 265);
+  --phase-accent-foreground: oklch(0.97 0.04 98);
+  --phase-second: oklch(0.52 0.165 35);
+  --phase-second-foreground: oklch(0.975 0.03 90);
 }
 
 :root[data-phase="morning"].dark {
-  --phase-bg: oklch(0.175 0.024 240);
-  --phase-accent: oklch(0.8 0.115 240);
-  --phase-accent-foreground: oklch(0.19 0.035 240);
-  --phase-accent-soft: oklch(0.278 0.045 240);
-  --phase-glow: oklch(0.7 0.16 240 / 0.32);
+  --phase-bg: oklch(0.24 0.085 268);
+  --phase-lift: oklch(0.295 0.095 268);
+  --phase-ink: oklch(0.95 0.04 98);
+  --phase-quiet: oklch(0.8 0.05 275);
+  --phase-accent: oklch(0.88 0.15 98);
+  --phase-accent-foreground: oklch(0.24 0.085 268);
+  --phase-second: oklch(0.77 0.135 45);
+  --phase-second-foreground: oklch(0.22 0.06 30);
+}
+
+:root[data-phase="afternoon"] {
+  --phase-bg: oklch(0.918 0.045 225);
+  --phase-lift: oklch(0.957 0.024 225);
+  --phase-ink: oklch(0.25 0.055 240);
+  --phase-quiet: oklch(0.43 0.055 240);
+  --phase-accent: oklch(0.53 0.19 33);
+  --phase-accent-foreground: oklch(0.98 0.015 40);
+  --phase-second: oklch(0.42 0.095 155);
+  --phase-second-foreground: oklch(0.97 0.025 155);
 }
 
 :root[data-phase="afternoon"].dark {
-  --phase-bg: oklch(0.175 0.022 205);
-  --phase-accent: oklch(0.82 0.105 205);
-  --phase-accent-foreground: oklch(0.19 0.032 205);
-  --phase-accent-soft: oklch(0.278 0.042 205);
-  --phase-glow: oklch(0.74 0.13 205 / 0.32);
+  --phase-bg: oklch(0.25 0.048 235);
+  --phase-lift: oklch(0.302 0.052 235);
+  --phase-ink: oklch(0.95 0.02 220);
+  --phase-quiet: oklch(0.8 0.035 225);
+  --phase-accent: oklch(0.77 0.135 40);
+  --phase-accent-foreground: oklch(0.21 0.045 30);
+  --phase-second: oklch(0.83 0.12 160);
+  --phase-second-foreground: oklch(0.22 0.04 165);
+}
+
+:root[data-phase="evening"] {
+  --phase-bg: oklch(0.905 0.062 62);
+  --phase-lift: oklch(0.948 0.038 65);
+  --phase-ink: oklch(0.26 0.08 340);
+  --phase-quiet: oklch(0.43 0.08 345);
+  --phase-accent: oklch(0.46 0.18 345);
+  --phase-accent-foreground: oklch(0.975 0.02 60);
+  --phase-second: oklch(0.43 0.1 255);
+  --phase-second-foreground: oklch(0.97 0.02 250);
 }
 
 :root[data-phase="evening"].dark {
-  --phase-bg: oklch(0.175 0.026 300);
-  --phase-accent: oklch(0.8 0.13 300);
-  --phase-accent-foreground: oklch(0.19 0.038 300);
-  --phase-accent-soft: oklch(0.278 0.048 300);
-  --phase-glow: oklch(0.7 0.18 300 / 0.32);
+  --phase-bg: oklch(0.25 0.08 345);
+  --phase-lift: oklch(0.305 0.09 345);
+  --phase-ink: oklch(0.95 0.03 60);
+  --phase-quiet: oklch(0.81 0.055 25);
+  --phase-accent: oklch(0.81 0.14 62);
+  --phase-accent-foreground: oklch(0.24 0.075 345);
+  --phase-second: oklch(0.82 0.09 315);
+  --phase-second-foreground: oklch(0.24 0.07 320);
+}
+
+:root[data-phase="night"] {
+  --phase-bg: oklch(0.918 0.042 165);
+  --phase-lift: oklch(0.957 0.024 165);
+  --phase-ink: oklch(0.25 0.045 175);
+  --phase-quiet: oklch(0.43 0.05 175);
+  --phase-accent: oklch(0.48 0.105 70);
+  --phase-accent-foreground: oklch(0.975 0.02 90);
+  --phase-second: oklch(0.45 0.12 255);
+  --phase-second-foreground: oklch(0.97 0.02 250);
 }
 
 :root[data-phase="night"].dark {
-  --phase-bg: oklch(0.172 0.026 266);
-  --phase-accent: oklch(0.8 0.125 266);
-  --phase-accent-foreground: oklch(0.19 0.038 266);
-  --phase-accent-soft: oklch(0.275 0.048 266);
-  --phase-glow: oklch(0.7 0.18 266 / 0.32);
+  --phase-bg: oklch(0.215 0.04 175);
+  --phase-lift: oklch(0.265 0.044 175);
+  --phase-ink: oklch(0.94 0.02 110);
+  --phase-quiet: oklch(0.79 0.035 160);
+  --phase-accent: oklch(0.87 0.13 92);
+  --phase-accent-foreground: oklch(0.22 0.045 150);
+  --phase-second: oklch(0.81 0.09 215);
+  --phase-second-foreground: oklch(0.22 0.045 220);
 }
 
-/* Admin ignores the phase accent: it follows light/dark only. */
+/*
+ * Only the public site wears the palette. The public pages carry
+ * `data-scope="public"`, and mapping the shared tokens on <html> (rather than
+ * on that element) is what lets menus and dialogs, which render into <body>,
+ * pick it up too. The admin has no such marker, so it stays neutral.
+ */
+:root:has([data-scope="public"]) {
+  --font-ui: var(--font-mona-sans);
+  --font-title: var(--font-mona-sans), ui-sans-serif, system-ui, sans-serif;
+  --radius: 0.5rem;
+
+  --background: var(--phase-bg);
+  --foreground: var(--phase-ink);
+  --card: var(--phase-lift);
+  --card-foreground: var(--phase-ink);
+  --popover: var(--phase-lift);
+  --popover-foreground: var(--phase-ink);
+  --primary: var(--phase-ink);
+  --primary-foreground: var(--phase-bg);
+  --secondary: var(--phase-lift);
+  --secondary-foreground: var(--phase-ink);
+  --muted: color-mix(in oklab, var(--phase-ink) 8%, var(--phase-bg));
+  --muted-foreground: var(--phase-quiet);
+  --accent: color-mix(in oklab, var(--phase-ink) 12%, var(--phase-lift));
+  --accent-foreground: var(--phase-ink);
+  --border: color-mix(in oklab, var(--phase-ink) 24%, var(--phase-bg));
+  --input: color-mix(in oklab, var(--phase-ink) 58%, var(--phase-bg));
+  --ring: var(--phase-accent);
+  --destructive: oklch(0.45 0.18 27);
+}
+:root.dark:has([data-scope="public"]) {
+  --destructive: oklch(0.82 0.11 25);
+}
+
 [data-scope="admin"] {
   --phase-bg: var(--background);
   --phase-accent: var(--primary);
   --phase-accent-foreground: var(--primary-foreground);
   --phase-accent-soft: var(--muted);
-  --phase-glow: transparent;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    @apply font-sans;
+    scrollbar-color: var(--border) transparent;
+  }
   body {
     @apply bg-background text-foreground;
-    /* Grey-on-grey subpixel rendering is what makes tinted dark themes look
-       muddy; antialiasing keeps the ink crisp at the lower contrast above. */
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
-  }
-  html {
-    @apply font-sans;
-    /* Keep the current phase accent off the extremes when it lands on
-       large flat fills -- see --phase-accent-soft. */
-    scrollbar-color: var(--border) transparent;
   }
   ::selection {
     background-color: var(--phase-accent-soft);
     color: var(--foreground);
   }
-  /* A hairline halo under the ring so focus stays visible on both a card and
-     a coloured badge; 2px of offset keeps it clear of the control itself. */
+  :root:has([data-scope="public"]) ::selection {
+    background-color: var(--phase-accent);
+    color: var(--phase-accent-foreground);
+  }
   :focus-visible {
     outline-offset: 2px;
   }
-  /* Headings carry the extra weight; tightening tracking at display sizes is
-     what separates a designed page from default browser type. */
   h1,
   h2,
   h3 {
@@ -317,12 +389,13 @@
   li {
     text-wrap: pretty;
   }
-}
 
-/* Smooth palette changes; `theme-ready` is added after first paint so the initial load never animates. */
-@layer base {
+  /* Smooth palette changes. `theme-ready` is added after first paint, so the
+     initial load never animates. */
   @media (prefers-reduced-motion: no-preference) {
-    html.theme-ready,
+    html {
+      scroll-behavior: smooth;
+    }
     html.theme-ready :where(body, main, header, footer, section, aside, nav, article, div, [data-slot]) {
       transition:
         background-color 0.45s cubic-bezier(0.4, 0, 0.2, 1),
@@ -333,1076 +406,366 @@
 }
 
 /* ===========================================================================
- * Motion system
+ * Public site: type and small parts
  *
- * One code path, every browser. The previous pass drove the scroll reveal from
- * `animation-timeline: view()`, which only Chromium ships - so Firefox readers
- * met a page with no entrance motion at all, and a view() timeline reinterprets
- * `animation-delay` as a *range offset*, which made a stagger impossible.
- *
- * So: an IntersectionObserver sets `data-revealed`, and CSS transitions do the
- * rest. That buys three things the timeline could not - it works everywhere, it
- * staggers, and it never replays when a reader scrolls back up.
- *
- * `html.js-motion` is set from the <head> script before first paint. Nothing is
- * ever hidden without it, so a reader with JS off (or a crawler) sees the whole
- * page, and a reader who asked for less motion sees it instantly too.
+ * One family does everything. Mona Sans has a width axis, so the display voice
+ * is the same letters drawn wide and heavy, and text is the regular cut.
  * ========================================================================= */
-
-@media (prefers-reduced-motion: no-preference) {
-  html {
-    scroll-behavior: smooth;
-  }
-
-  html.js-motion :where(.reveal, .reveal-item) {
-    transition:
-      opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1),
-      transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
-    transition-delay: var(--reveal-delay, 0ms);
-  }
-  html.js-motion :where(.reveal, .reveal-item):not([data-revealed]) {
-    opacity: 0;
-    /* translate3d, not translateY: the 3d form is what gets the element onto
-       its own compositor layer for the duration of the transition. No
-       `will-change` - the page holds ~40 of these at first paint, and
-       promoting all of them up front costs more memory than it ever saves. */
-    transform: translate3d(0, var(--reveal-shift, 1.5rem), 0);
-  }
-
-  /*
-   * Stagger. A cascade is what makes a grid read as *arriving* rather than
-   * switching on; past the eighth child the delay stops growing, because a
-   * twelfth card waiting a full second reads as a bug, not as choreography.
-   */
-  .stagger > * {
-    --reveal-delay: 0ms;
-  }
-  .stagger > :nth-child(2) { --reveal-delay: 70ms; }
-  .stagger > :nth-child(3) { --reveal-delay: 140ms; }
-  .stagger > :nth-child(4) { --reveal-delay: 210ms; }
-  .stagger > :nth-child(5) { --reveal-delay: 280ms; }
-  .stagger > :nth-child(6) { --reveal-delay: 350ms; }
-  .stagger > :nth-child(7) { --reveal-delay: 420ms; }
-  .stagger > :nth-child(n + 8) { --reveal-delay: 490ms; }
-
-  /*
-   * First-paint entrance for the fold. Scroll reveals cannot help here: the
-   * hero is already on screen when the page loads, so without this the most
-   * important screen on the site is the only one that simply appears.
-   *
-   * `backwards` holds the start frame through the delay, and the whole
-   * sequence is under a second - an entrance a reader has to wait out is a
-   * toll booth, not a flourish.
-   */
-  html.js-motion [data-enter] {
-    animation: enter-up 0.8s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-    animation-delay: calc(var(--enter-i, 0) * 85ms + 50ms);
-  }
-  html.js-motion [data-enter="portrait"] {
-    animation-name: enter-portrait;
-    animation-duration: 1s;
-  }
-}
-
-@keyframes enter-up {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 1.75rem, 0);
-  }
-}
-@keyframes enter-portrait {
-  from {
-    opacity: 0;
-    transform: scale(0.94);
-  }
-}
-
-/*
- * Reading position. A single-page portfolio asks for a long uninterrupted
- * scroll; a 2px rule is the cheapest honest answer to "how much is left".
- * Driven by a custom property so the scroll handler only ever writes one
- * value and the compositor does the painting.
- */
-.scroll-progress {
-  position: fixed;
-  inset-inline: 0;
-  top: 0;
-  z-index: 60;
-  height: 2px;
-  pointer-events: none;
-  transform: scaleX(var(--scroll-progress, 0));
-  transform-origin: 0 50%;
-  background: linear-gradient(
-    to right,
-    color-mix(in oklab, var(--phase-accent) 35%, transparent),
-    var(--phase-accent)
-  );
-  opacity: 0;
-  transition: opacity 0.4s ease;
-}
-html[data-scrolled] .scroll-progress {
-  opacity: 1;
-}
-
-/*
- * The header condenses once the hero is behind you. The change is small on
- * purpose: enough that the chrome stops competing with the content, not so
- * much that the page appears to jump.
- */
-.site-header-wrap {
-  padding-top: 0.75rem;
-  transition: padding-top 0.4s cubic-bezier(0.22, 1, 0.36, 1);
-}
-/*
- * Scrim. Begins at the page's exact colour and fades to nothing, so there is
- * no boundary to see - a flat fill plus a masked backdrop-blur banded twice
- * over, once at the colour mismatch and once where the blur stopped.
- *
- * Carried at zero opacity while you are at the top of the page. The hero's
- * background, its glow and its network all run up behind the bar now, and a
- * scrim painted over that would be the pale rectangle this redesign exists
- * to remove. It arrives only when there is content scrolling underneath for
- * the nav to be read against.
- */
-.header-scrim {
-  position: absolute;
-  inset-inline: 0;
-  top: 0;
-  height: 8.5rem;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.4s ease;
-  background: linear-gradient(
-    to bottom,
-    var(--phase-bg) 0%,
-    color-mix(in oklab, var(--phase-bg) 76%, transparent) 44%,
-    color-mix(in oklab, var(--phase-bg) 30%, transparent) 74%,
-    transparent 100%
-  );
-}
-html[data-scrolled] .header-scrim {
-  opacity: 1;
-}
-
-.site-header {
-  height: 3.5rem;
-  /* Deliberately no surface. The bar carries the nav and nothing else, so
-     whatever the page paints behind it - on the home page, the hero - runs
-     straight through. */
-  background-color: transparent;
-  transition: height 0.4s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-/*
- * How much vertical room the sticky bar occupies: its own height plus the
- * wrap's top padding. The hero reads this to pull itself up underneath, so
- * the two numbers can never drift apart.
- */
-:root {
-  --header-space: 4.25rem;
-}
-
-/*
- * The hero starts behind the bar rather than below it. Without this the page
- * paints a band of flat `--phase-bg` across the top - no glow, no network,
- * no gradient - and the header looks like a strip bolted above the design
- * instead of part of it. The padding gives back exactly what the margin
- * takes, so nothing underneath moves.
- */
-.hero-bleed {
-  margin-top: calc(var(--header-space) * -1);
-  padding-top: var(--header-space);
-}
-@media (min-width: 640px) {
-  :root {
-    --header-space: 5rem;
-  }
-  .site-header-wrap {
-    padding-top: 1rem;
-  }
-  .site-header {
-    height: 4rem;
-  }
-}
-html[data-scrolled] .site-header-wrap {
-  padding-top: 0.5rem;
-}
-html[data-scrolled] .site-header {
-  height: 3.25rem;
-}
-@media (min-width: 640px) {
-  html[data-scrolled] .site-header {
-    height: 3.5rem;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .site-header-wrap,
-  .site-header,
-  .header-scrim,
-  .scroll-progress {
-    transition: none;
-  }
-}
-
-@media print {
-  :root,
-  :root.dark {
-    color-scheme: light;
-    --background: #fff;
-    --foreground: #000;
-    --card: #fff;
-    --muted-foreground: #333;
-  }
-  body {
-    background: #fff !important;
-    color: #000 !important;
-  }
-  .reveal,
-  .reveal-item,
-  [data-enter] {
-    animation: none !important;
-    opacity: 1 !important;
-    transform: none !important;
-  }
-  a[href^="http"]:not([href*="ufs.sh"])::after {
-    content: " (" attr(href) ")";
-    font-size: 0.8em;
-    word-break: break-all;
-  }
-}
-
-/* Tour station panel: slide in (right on desktop, up on the sheet) and stagger the content. No exit animation. */
-@media (prefers-reduced-motion: no-preference) {
-  .panel-enter {
-    animation: panel-in-up 220ms ease-out backwards;
-  }
-  @media (min-width: 1024px) {
-    .panel-enter {
-      animation-name: panel-in-right;
-    }
-  }
-  .panel-stagger > * > * {
-    animation: panel-child-in 220ms ease-out backwards;
-  }
-  .panel-stagger > * > :nth-child(2) { animation-delay: 30ms; }
-  .panel-stagger > * > :nth-child(3) { animation-delay: 60ms; }
-  .panel-stagger > * > :nth-child(4) { animation-delay: 90ms; }
-  .panel-stagger > * > :nth-child(5) { animation-delay: 120ms; }
-  .panel-stagger > * > :nth-child(n + 6) { animation-delay: 150ms; }
-}
-@keyframes panel-in-right {
-  from { opacity: 0; transform: translateX(24px); }
-}
-@keyframes panel-in-up {
-  from { opacity: 0; transform: translateY(24px); }
-}
-@keyframes panel-child-in {
-  from { opacity: 0; transform: translateY(6px); }
-}
-
-/* ===========================================================================
- * Premium surface kit (classic view)
- *
- * The classic page used to be flat: one canvas colour, hairline borders, flat
- * cards. Flat reads as "unfinished" at portfolio scale, so everything below
- * adds *depth* without adding noise:
- *
- *   - light comes from the top-left (edge highlight) and shadow falls down,
- *     so every surface sits in one consistent light rig;
- *   - elevation is a three-step ramp, never ad-hoc shadow utilities;
- *   - texture (grid, grain, aurora) is always masked so it fades out rather
- *     than tiling to the edge, which is what makes a pattern look cheap.
- *
- * Every value derives from the phase accent, so the kit re-tints itself across
- * the five time-of-day themes instead of hard-coding one brand hue.
- * ========================================================================= */
-
-:root {
-  /* Top edge of a raised surface catching the light. */
-  --edge-strong: oklch(1 0 0 / 1);
-  --grid-line: oklch(0.235 0.018 265 / 0.055);
-  /* Shadows carry the ink hue, never pure black: a neutral-black shadow over
-     a tinted canvas reads as dirt. */
-  --elev-1: 0 1px 2px oklch(0.235 0.05 265 / 0.05), 0 1px 3px oklch(0.235 0.05 265 / 0.04);
-  --elev-2:
-    0 2px 4px oklch(0.235 0.05 265 / 0.04), 0 8px 16px -6px oklch(0.235 0.05 265 / 0.1),
-    0 16px 32px -12px oklch(0.235 0.05 265 / 0.08);
-  --elev-3:
-    0 2px 4px oklch(0.235 0.05 265 / 0.04), 0 16px 32px -8px oklch(0.235 0.05 265 / 0.14),
-    0 40px 64px -24px oklch(0.235 0.05 265 / 0.18);
-}
-
-.dark {
-  --edge-strong: oklch(1 0 0 / 0.16);
-  --grid-line: oklch(0.98 0.015 262 / 0.06);
-  --elev-1: 0 1px 2px oklch(0 0 0 / 0.5);
-  --elev-2: 0 2px 4px oklch(0 0 0 / 0.4), 0 10px 24px -8px oklch(0 0 0 / 0.6);
-  --elev-3: 0 2px 4px oklch(0 0 0 / 0.4), 0 24px 56px -16px oklch(0 0 0 / 0.75);
-}
 
 @layer components {
-  /* --- Texture ---------------------------------------------------------- */
-
-  /* Blueprint grid, radially masked so it never reaches a hard edge. */
-  .bg-grid {
-    background-image:
-      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-    background-size: var(--grid-size, 64px) var(--grid-size, 64px);
-    -webkit-mask-image: var(--grid-mask, radial-gradient(ellipse 72% 60% at 50% 0%, #000 10%, transparent 100%));
-    mask-image: var(--grid-mask, radial-gradient(ellipse 72% 60% at 50% 0%, #000 10%, transparent 100%));
-  }
-
-  /* Film grain: breaks up large flat gradients that would otherwise band. */
-  .bg-grain::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    /* Behind the content: grain over live text fights the antialiasing.
-       Users of .bg-grain isolate, so -1 stays above their own background. */
-    z-index: -1;
-    pointer-events: none;
-    opacity: 0.4;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.09'/%3E%3C/svg%3E");
-  }
-
-  /* Two drifting light pools in the phase accent. Purely decorative. */
-  .aurora {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-    pointer-events: none;
-  }
-  .aurora::before,
-  .aurora::after {
-    content: "";
-    position: absolute;
-    border-radius: 50%;
-    filter: blur(72px);
-  }
-  .aurora::before {
-    width: 46rem;
-    height: 34rem;
-    top: -16rem;
-    left: -12rem;
-    background: radial-gradient(circle, var(--phase-glow), transparent 68%);
-  }
-  /*
-   * Same hue family as ::before, deliberately. These two pools used to be
-   * drawn in different colours - a saturated accent glow beside a flat light
-   * tint - and two differently coloured blurs over one canvas read as patches
-   * rather than as light. One hue at two strengths reads as uneven lighting.
-   */
-  .aurora::after {
-    width: 38rem;
-    height: 30rem;
-    top: -8rem;
-    right: -14rem;
-    opacity: 0.75;
-    background: radial-gradient(circle, color-mix(in oklab, var(--phase-glow) 60%, transparent), transparent 72%);
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .aurora::before {
-      animation: drift-a 22s ease-in-out infinite alternate;
-    }
-    .aurora::after {
-      animation: drift-b 28s ease-in-out infinite alternate;
-    }
-  }
-
-  /*
-   * Single-pool variant, for a full-bleed canvas.
-   *
-   * Two offset pools in different strengths read as *patches* on a wide flat
-   * area - the eye finds the boundary between them and calls it a stain. One
-   * pool, wider than the viewport and blurred harder, has no boundary inside
-   * the frame at all, so it reads as light falling on the page.
-   *
-   * It does not drift either: a slow translate on a wash this large is a
-   * patch that moves, which is worse than one that stays put.
-   */
-  .aurora.aurora-soft::after {
-    content: none;
-  }
-  .aurora.aurora-soft::before {
-    width: 128%;
-    height: 46rem;
-    top: -22rem;
-    left: -14%;
-    opacity: 0.9;
-    filter: blur(96px);
-    background: radial-gradient(ellipse at 50% 50%, var(--phase-glow), transparent 70%);
-    animation: none;
-  }
-
-  /* --- Surfaces --------------------------------------------------------- */
-
-  /*
-   * One raised surface. ::before paints a 1px gradient *border* (a masked
-   * ring) bright at the top-left and fading away; that single highlight is
-   * what separates a card from a rectangle with a border.
-   */
-  .panel {
-    position: relative;
-    isolation: isolate;
-    border-radius: var(--radius-2xl);
-    /* background-color, not the `background` shorthand: the shorthand would
-       reset the background-image that .lift's pointer glow paints below. */
-    background-color: color-mix(in oklab, var(--card) 88%, var(--phase-bg));
-    box-shadow: var(--elev-1);
-    transition:
-      box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-      transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-      background-color 0.35s ease;
-  }
-  .panel::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    /* Above the content, not behind it: a 1px masked ring must stay visible
-       over a card's own cover image, which would otherwise cover it. */
-    z-index: 1;
-    border-radius: inherit;
-    padding: 1px;
-    pointer-events: none;
-    background: linear-gradient(150deg, var(--edge-strong), var(--border) 38%, var(--border));
-    -webkit-mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    mask-composite: exclude;
-  }
-  .panel-glass {
-    background-color: color-mix(in oklab, var(--card) 62%, transparent);
-    backdrop-filter: blur(16px) saturate(1.4);
-    -webkit-backdrop-filter: blur(16px) saturate(1.4);
-  }
-
-  /* Lift + accent ring on hover. Pointer only, so touch never sticks. */
-  @media (hover: hover) {
-    .lift:hover {
-      transform: translateY(-4px);
-      box-shadow:
-        var(--elev-3),
-        0 0 0 1px color-mix(in oklab, var(--phase-accent) 22%, transparent);
-    }
-  }
-  .lift:focus-within {
-    box-shadow:
-      var(--elev-2),
-      0 0 0 1px color-mix(in oklab, var(--phase-accent) 30%, transparent);
-  }
-
-  /*
-   * Pointer glow. One delegated pointermove writes --px/--py on whichever
-   * .lift the cursor is over, and the compositor paints a soft accent pool
-   * under it. The default --py of -40% parks the pool above the card, so a
-   * surface the pointer has never touched shows nothing at all.
-   *
-   * Scoped to .lift, so it lands on the cards a reader can act on and leaves
-   * the header, the portrait plate and the contact panel alone.
-   */
-  @media (hover: hover) and (pointer: fine) {
-    .lift {
-      background-image: radial-gradient(
-        16rem circle at var(--px, 50%) var(--py, -40%),
-        color-mix(in oklab, var(--phase-accent) 10%, transparent),
-        transparent 72%
-      );
-    }
-  }
-
-  /*
-   * Scroll-spy indicator. One pill that *travels* between the links rather
-   * than one per link switching on: continuity is the whole point, because a
-   * reader tracks a moving object and merely notices a blinking one.
-   * --nav-x / --nav-w come from the measured active link; `data-ready` holds
-   * the first placement still so the pill never flies in from the origin.
-   */
-  .nav-indicator {
-    position: absolute;
-    top: 0;
-    left: 0;
-    height: 100%;
-    width: var(--nav-w, 0px);
-    border-radius: 9999px;
-    background-color: var(--phase-accent-soft);
-    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--phase-accent) 20%, transparent);
-    transform: translate3d(var(--nav-x, 0px), 0, 0);
-    opacity: 0;
-    pointer-events: none;
-  }
-  [data-nav-ready] .nav-indicator {
-    opacity: 1;
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    [data-nav-settled] .nav-indicator {
-      transition:
-        transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-        width 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 0.3s ease,
-        background-color 0.45s ease;
-    }
-  }
-
-  /* A light sweep that crosses the surface once on hover. */
-  .sheen::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    border-radius: inherit;
-    pointer-events: none;
-    opacity: 0;
-    background: linear-gradient(105deg, transparent 38%, var(--edge-strong) 50%, transparent 62%);
-    background-size: 280% 100%;
-    background-position: 140% 0;
-  }
-  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .sheen:hover::after {
-      opacity: 0.45;
-      background-position: -40% 0;
-      transition:
-        background-position 0.9s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 0.3s ease;
-    }
-  }
-
-  /* --- Type ------------------------------------------------------------- */
-
-  /*
-   * The document's voice. A serif at display size is what separates a page
-   * that reads as *written* from one that reads as shipped - and set beside
-   * mono instrumentation it lands as a research paper rather than a product
-   * page, which is the register being aimed at.
-   *
-   * Serif metrics are not sans metrics: the -0.035em tracking a geometric
-   * sans needs at 60px closes a serif up until the serifs collide, so the
-   * tracking here is a quarter of that and the leading opens back up.
-   */
   .display {
-    font-family: var(--font-heading);
-    font-weight: 500;
-    letter-spacing: -0.012em;
-    line-height: 1.04;
+    font-stretch: 118%;
+    font-weight: 780;
+    letter-spacing: -0.035em;
+    line-height: 1;
   }
-  .text-gradient {
-    background-image: linear-gradient(
-      165deg,
-      var(--foreground) 10%,
-      color-mix(in oklab, var(--foreground) 62%, var(--phase-accent)) 65%,
-      var(--phase-accent) 115%
-    );
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-  /* Small mono caps: the cheapest way to make a layout read as "designed". */
-  .eyebrow {
-    font-family: var(--font-mono), ui-monospace, monospace;
-    font-size: 0.6875rem;
-    font-weight: 500;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
+  .wide {
+    font-stretch: 112%;
+    font-weight: 720;
+    letter-spacing: -0.02em;
   }
 
-  /* --- Parts ------------------------------------------------------------ */
-
-  /* Hairline that starts at the accent and dissolves into nothing. */
-  .rule {
-    height: 1px;
-    border: 0;
-    background: linear-gradient(
-      to right,
-      color-mix(in oklab, var(--phase-accent) 55%, transparent),
-      var(--border) 18%,
-      transparent 72%
-    );
-  }
-
-  /* Timeline spine: solid behind the entries, dissolving at both ends. */
-  .spine {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    width: 1px;
-    background: linear-gradient(
-      to bottom,
-      transparent,
-      color-mix(in oklab, var(--phase-accent) 45%, var(--border)) 6%,
-      var(--border) 62%,
-      transparent
-    );
-  }
-}
-
-@keyframes drift-a {
-  to {
-    transform: translate3d(8rem, 3rem, 0) scale(1.15);
-  }
-}
-@keyframes drift-b {
-  to {
-    transform: translate3d(-7rem, 4rem, 0) scale(1.1);
-  }
-}
-
-@media print {
-  .aurora,
-  .bg-grid,
-  .bg-grain::after {
-    display: none !important;
-  }
-  .panel {
-    box-shadow: none !important;
-    border: 1px solid #ccc;
-  }
-  .text-gradient {
-    -webkit-text-fill-color: #000;
-    color: #000 !important;
-  }
-}
-
-/* ===========================================================================
- * Console kit (classic view)
- *
- * The surface kit above gives the page depth. This layer gives it an
- * *identity*: the visual language of an engineer's instrument panel and
- * technical document - corner registration ticks, a dot-matrix canvas,
- * dotted-leader spec rows, segmented meters, bracketed mono indices.
- *
- * One rule governs the whole layer: monospace is for *metadata only* -
- * indices, dates, counts, levels, keys, IDs. Prose stays sans. A page that
- * sets its body copy in mono reads as a terminal toy; a page that sets only
- * its instrumentation in mono reads as a specification.
- *
- * Everything derives from the phase accent and the --grid-line / --border
- * tokens, so the layer re-tints itself across the five time-of-day themes
- * and both light and dark.
- * ========================================================================= */
-
-@layer components {
-  /* --- Canvas ----------------------------------------------------------- */
-
-  /*
-   * Dot matrix. Finer than .bg-grid and meant to sit *under* it: the coarse
-   * blueprint rules read as the drawing frame, the fine dots as the sampling
-   * lattice behind it. Two scales of the same idea is what gives a technical
-   * background depth instead of a single tiling pattern.
-   */
-  .bg-dots {
-    background-image: radial-gradient(var(--grid-line) 0.75px, transparent 1.75px);
-    background-size: var(--dot-size, 22px) var(--dot-size, 22px);
-    -webkit-mask-image: var(--dot-mask, radial-gradient(ellipse 80% 70% at 50% 0%, #000 5%, transparent 100%));
-    mask-image: var(--dot-mask, radial-gradient(ellipse 80% 70% at 50% 0%, #000 5%, transparent 100%));
-  }
-
-  /* --- Registration marks ------------------------------------------------ */
-
-  /*
-   * Four corner brackets inset from a panel's edge, as on a drawing sheet or
-   * a viewfinder. Rendered as eight 1px gradient slivers on one dedicated
-   * element, because .panel (::before) and .sheen (::after) are both already
-   * spoken for on the surfaces this sits on.
-   */
-  .corner-ticks {
-    position: absolute;
-    inset: var(--tick-inset, 0.6875rem);
-    z-index: 3;
-    pointer-events: none;
-    --tick: color-mix(in oklab, var(--phase-accent) 42%, transparent);
-    background-image:
-      linear-gradient(var(--tick) 0 0), linear-gradient(var(--tick) 0 0), linear-gradient(var(--tick) 0 0),
-      linear-gradient(var(--tick) 0 0), linear-gradient(var(--tick) 0 0), linear-gradient(var(--tick) 0 0),
-      linear-gradient(var(--tick) 0 0), linear-gradient(var(--tick) 0 0);
-    background-repeat: no-repeat;
-    background-size:
-      1px var(--tick-len, 9px), var(--tick-len, 9px) 1px, 1px var(--tick-len, 9px), var(--tick-len, 9px) 1px,
-      1px var(--tick-len, 9px), var(--tick-len, 9px) 1px, 1px var(--tick-len, 9px), var(--tick-len, 9px) 1px;
-    background-position:
-      left top, left top, right top, right top, left bottom, left bottom, right bottom, right bottom;
-    transition: opacity 0.35s ease;
-  }
-  /* The ticks brighten with the card, so hover reads as the instrument
-     acquiring focus rather than the card merely moving. */
-  @media (hover: hover) {
-    .lift .corner-ticks {
-      opacity: 0.5;
-    }
-    .lift:hover .corner-ticks,
-    .lift:focus-within .corner-ticks {
-      opacity: 1;
-    }
-  }
-
-  /* --- Type / data ------------------------------------------------------- */
-
-  /* Metadata voice: mono with lining tabular figures, so columns of numbers
-     align and a changing value never shifts the layout around it. */
-  .mono-data {
-    font-family: var(--font-mono), ui-monospace, monospace;
-    font-variant-numeric: tabular-nums lining-nums;
-    letter-spacing: 0.02em;
-  }
-  .num {
-    font-variant-numeric: tabular-nums lining-nums;
-  }
-
-  /* Bracketed index, e.g. [ 03 ]. The brackets are generated, so the markup
-     stays "03" and assistive tech is not read punctuation. */
-  .index-tag {
-    font-family: var(--font-mono), ui-monospace, monospace;
-    font-size: 0.6875rem;
-    font-weight: 500;
-    letter-spacing: 0.18em;
-    font-variant-numeric: tabular-nums;
-    color: var(--phase-accent);
-  }
-  .index-tag::before {
-    content: "[";
-    margin-right: 0.45em;
-    opacity: 0.55;
-  }
-  .index-tag::after {
-    content: "]";
-    margin-left: 0.3em;
-    opacity: 0.55;
-  }
-
-  /* --- Spec sheet -------------------------------------------------------- */
-
-  /*
-   * Key / dotted leader / value. The leader is the whole trick: it is what
-   * tells the eye these rows are one table rather than four stacked lines,
-   * and it is the oldest signal in print that a document is a specification.
-   */
-  .spec-row {
-    display: grid;
-    grid-template-columns: minmax(0, auto) minmax(1.5rem, 1fr) minmax(0, auto);
-    align-items: baseline;
-    gap: 0.625rem;
-  }
-  .spec-leader {
-    align-self: center;
-    height: 1px;
-    background-image: linear-gradient(to right, var(--border) 0 2px, transparent 2px 100%);
-    background-size: 6px 1px;
-    background-repeat: repeat-x;
-  }
-
-  /* --- Instruments ------------------------------------------------------- */
-
-  /* Live status dot: solid core under an expanding halo. */
-  .status-dot {
-    position: relative;
-    display: inline-flex;
-    width: 0.375rem;
-    height: 0.375rem;
-    flex: none;
-  }
-  .status-dot::before,
-  .status-dot::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: 9999px;
-    background: var(--phase-accent);
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .status-dot::before {
-      opacity: 0.6;
-      animation: dot-ping 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
-    }
-  }
-
-  /* Thin instrument rail: the mono strip of live facts at the top of the hero. */
-  .hud {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem 1.125rem;
-    border-radius: 9999px;
-    border: 1px solid color-mix(in oklab, var(--border) 85%, transparent);
-    background: color-mix(in oklab, var(--card) 55%, transparent);
-    backdrop-filter: blur(12px) saturate(1.3);
-    -webkit-backdrop-filter: blur(12px) saturate(1.3);
-    padding: 0.5rem 1rem;
-  }
-}
-
-/* ===========================================================================
- * Convolutional field (hero)
- *
- * The architecture diagram behind the fold. Every value here derives from the
- * palette the rest of the page already uses - `--phase-accent` and nothing
- * else - so the diagram re-tints itself across the five time-of-day themes
- * and both schemes, and the hero introduces no colour of its own.
- *
- * Four strengths of one hue, and that is the entire palette: resting edges
- * are the faintest marks on the page, the map outlines sit a step above them,
- * the stage labels a step above those, and only the kernel patches and the
- * travelling activations are drawn at full accent. A diagram painted at one
- * uniform strength reads as a texture; graded like this it reads as a system
- * with something moving through it.
- * ========================================================================= */
-
-@layer components {
-  /*
-   * The band the diagram sits in: a full-bleed plate at the foot of the hero,
-   * separated from the content above by a hairline and the faintest wash of
-   * the accent. Enough to read as a figure with a caption, not so much that
-   * it becomes a second section.
-   */
-  .neural-band {
-    border-top: 1px solid color-mix(in oklab, var(--border) 80%, transparent);
-    background-image: linear-gradient(
-      to bottom,
-      color-mix(in oklab, var(--phase-accent) 4%, transparent),
-      transparent 72%
-    );
-  }
-
-  /*
-   * Figure strengths, not watermark strengths.
-   *
-   * While the diagram sat behind live type every value here was a compromise
-   * with legibility, and it lost: readable enough and it fought the headline,
-   * quiet enough and it was invisible. Nothing overlaps it in the band, so
-   * each strength is now chosen for the drawing alone.
-   */
-  .neural {
-    --neural-edge: color-mix(in oklab, var(--phase-accent) 32%, transparent);
-    --neural-line: color-mix(in oklab, var(--phase-accent) 52%, transparent);
-    --neural-node: color-mix(in oklab, var(--phase-accent) 62%, transparent);
-    --neural-wash: color-mix(in oklab, var(--phase-accent) 9%, transparent);
-    overflow: visible;
-  }
-  /* Dark canvases swallow a thin stroke, so the whole ramp steps up. */
-  .dark .neural {
-    --neural-edge: color-mix(in oklab, var(--phase-accent) 40%, transparent);
-    --neural-line: color-mix(in oklab, var(--phase-accent) 62%, transparent);
-    --neural-node: color-mix(in oklab, var(--phase-accent) 72%, transparent);
-    --neural-wash: color-mix(in oklab, var(--phase-accent) 13%, transparent);
-  }
-  /* The drawing is sized by width, so on a wide monitor it would grow into a
-     slab. Capped, and centred in the band. */
-  .neural {
-    max-width: 96rem;
+  .page-width {
+    width: 100%;
+    max-width: 90rem;
     margin-inline: auto;
+    padding-inline: clamp(1.25rem, 4.5vw, 4.5rem);
   }
 
-  /* Receptive-field cones, the flatten fan and the dense edges. */
-  .neural-edges path {
-    fill: none;
-    stroke: var(--neural-edge);
-    stroke-width: 1;
+  .text-link {
+    font-weight: 600;
+    text-decoration-line: underline;
+    text-decoration-thickness: 2px;
+    text-decoration-color: color-mix(in oklab, currentColor 35%, transparent);
+    text-underline-offset: 0.22em;
+    border-radius: 2px;
+    transition: text-decoration-color 0.2s ease;
+  }
+  .text-link:hover {
+    text-decoration-color: currentColor;
   }
 
-  /* One slab of a feature-map volume. Filled, barely: an unfilled stack reads
-     as a pile of frames, and the fill is what makes it read as depth. */
-  .neural-map {
-    fill: var(--neural-wash);
-    stroke: var(--neural-edge);
-    stroke-width: 1;
+  /* Solid and outlined actions. Rectangles, like the labels on the map. */
+  .action {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.5rem;
+    border-radius: var(--radius-md);
+    border: 2px solid var(--foreground);
+    padding-inline: 1.125rem;
+    font-size: 0.9375rem;
+    font-weight: 650;
+    transition:
+      background-color 0.2s ease,
+      color 0.2s ease;
   }
-  .neural-map-front {
-    stroke: var(--neural-line);
+  .action:hover,
+  .action-solid {
+    background-color: var(--foreground);
+    color: var(--background);
   }
-  /* The input raster's rules. */
-  .neural-grid {
-    fill: none;
-    stroke: var(--neural-edge);
-    stroke-width: 0.75;
+  .action-solid:hover {
+    background-color: var(--phase-accent);
+    border-color: var(--phase-accent);
+    color: var(--phase-accent-foreground);
   }
-
-  /* The patch being convolved, and the cell it produces. */
-  .neural-kernel {
-    fill: color-mix(in oklab, var(--phase-accent) 24%, transparent);
-    stroke: var(--phase-accent);
-    stroke-width: 1.25;
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .neural-kernel-pair {
-      animation: neural-breathe 4.6s ease-in-out infinite;
-      animation-delay: var(--node-delay, 0s);
-    }
-  }
-
-  /*
-   * A travelling activation. The dash is 14 units of a path normalised to
-   * 100, so it reads as a pulse of the same length however long the edge is,
-   * and the offset carries it from source to target.
-   */
-  .neural-signals path {
-    fill: none;
-    stroke: var(--phase-accent);
-    stroke-width: 1.75;
-    stroke-linecap: round;
-    stroke-dasharray: 14 100;
-    stroke-dashoffset: 114;
-    opacity: 0;
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .neural-signals path {
-      animation: neural-signal var(--signal-duration, 3.4s) linear infinite;
-      animation-delay: var(--signal-delay, 0s);
-    }
+  .action-small {
+    min-height: 2.25rem;
+    border-width: 1.5px;
+    padding-inline: 0.75rem;
+    font-size: 0.8125rem;
   }
 
-  .neural-node {
-    fill: var(--neural-node);
-  }
-  .neural-node-live {
-    fill: color-mix(in oklab, var(--phase-accent) 82%, transparent);
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .neural-node-live {
-      animation: neural-breathe 4.2s ease-in-out infinite;
-      animation-delay: var(--node-delay, 0s);
-    }
-  }
-
-  /* Stage names. Mono, like every other piece of metadata on this site, and
-     the reason the shape reads as a convolutional network rather than as
-     decoration. */
-  .neural-labels text {
-    fill: var(--neural-line);
-    font-family: var(--font-mono), ui-monospace, monospace;
-    font-size: 12px;
-    font-weight: 500;
-    letter-spacing: 0.2em;
+  /* One ring everywhere, menus and dialogs included: the accent, clear of the control it belongs to. */
+  :root:has([data-scope="public"]) :is(a, button, textarea):focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 3px;
   }
 }
 
-@keyframes neural-signal {
-  /* Held invisible at both ends: a pulse that pops into being mid-edge and
-     vanishes at the next node is what makes a loop look like a loop. */
-  0% {
-    stroke-dashoffset: 114;
-    opacity: 0;
-  }
-  12% {
-    opacity: 0.9;
-  }
-  82% {
-    opacity: 0.9;
-  }
-  100% {
-    stroke-dashoffset: 0;
-    opacity: 0;
+/* --- Header --------------------------------------------------------------
+ * No surface while the page is at the top, so the hero runs under it. Once
+ * content scrolls beneath, it becomes a plain full-width bar in the page's own
+ * colour: a gradient would show as a patch over the tinted sections. */
+.site-bar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  border-bottom: 1px solid transparent;
+}
+html[data-scrolled] .site-bar {
+  background-color: var(--phase-bg);
+  border-bottom-color: var(--border);
+}
+:root {
+  --bar-height: 4.25rem;
+}
+.site-bar-row {
+  height: var(--bar-height);
+}
+[data-scope="public"] :where(section[id], article[id], li[id]) {
+  scroll-margin-top: calc(var(--bar-height) + 1.5rem);
+}
+
+/* The line under the section being read. It travels between the links rather
+   than blinking from one to the next. Measured by `primary-nav.tsx`. */
+.nav-indicator {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  width: var(--nav-w, 0px);
+  background-color: var(--phase-accent);
+  transform: translate3d(var(--nav-x, 0px), 0, 0);
+  opacity: 0;
+  pointer-events: none;
+}
+[data-nav-ready] .nav-indicator {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-nav-settled] .nav-indicator {
+    transition:
+      transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+      width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
-@keyframes neural-breathe {
-  0%,
-  100% {
-    opacity: 0.4;
+
+/* ===========================================================================
+ * The map
+ *
+ * `src/lib/work-map.ts` lays the words out three times, for three shapes of
+ * container, and hands over percentages. The container queries below only pick
+ * which set applies. Their widths must match FRAMES in that file.
+ * ========================================================================= */
+
+.work-map {
+  position: relative;
+  container-type: size;
+  min-height: 31.25rem;
+}
+.work-map-node {
+  position: absolute;
+  display: var(--small-show);
+  left: calc(var(--small-x) * 1%);
+  top: calc(var(--small-y) * 1%);
+  font-size: calc(var(--small-size) * 1rem);
+  translate: -50% -50%;
+}
+.work-map-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.work-map-lines-tall,
+.work-map-lines-wide {
+  display: none;
+}
+@container (min-width: 28rem) {
+  .work-map-node {
+    display: var(--tall-show);
+    left: calc(var(--tall-x) * 1%);
+    top: calc(var(--tall-y) * 1%);
+    font-size: calc(var(--tall-size) * 1rem);
   }
-  50% {
+  .work-map-lines-small {
+    display: none;
+  }
+  .work-map-lines-tall {
+    display: block;
+  }
+}
+@container (min-width: 57rem) {
+  .work-map-node {
+    display: var(--wide-show);
+    left: calc(var(--wide-x) * 1%);
+    top: calc(var(--wide-y) * 1%);
+    font-size: calc(var(--wide-size) * 1rem);
+  }
+  .work-map-lines-tall {
+    display: none;
+  }
+  .work-map-lines-wide {
+    display: block;
+  }
+}
+
+.work-map-lines line {
+  stroke: color-mix(in oklab, var(--phase-ink) 30%, var(--map-surface, var(--phase-bg)));
+  stroke-width: 1.5;
+  transition:
+    stroke 0.2s ease,
+    opacity 0.2s ease;
+}
+.work-map[data-focus] line {
+  opacity: 0.35;
+}
+.work-map[data-focus] line[data-lit] {
+  opacity: 1;
+  stroke: var(--phase-ink);
+  stroke-width: 2.5;
+}
+
+.work-map-node button {
+  display: block;
+  /* The smallest words are shorter than a comfortable touch target. */
+  min-height: 1.5rem;
+  cursor: pointer;
+  white-space: nowrap;
+  line-height: 1.2;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+.work-map-node button[data-kind="project"],
+.work-map-node button[data-kind="job"] {
+  padding: 0.3em 0.6em;
+  font-stretch: 112%;
+  font-weight: 720;
+  letter-spacing: -0.02em;
+}
+.work-map-node button[data-kind="project"] {
+  border-radius: 0.25em;
+  background-color: var(--phase-accent);
+  color: var(--phase-accent-foreground);
+}
+.work-map-node button[data-kind="job"] {
+  border-radius: 999px;
+  padding-inline: 0.8em;
+  background-color: var(--phase-second);
+  color: var(--phase-second-foreground);
+}
+/* The surface colour behind a skill is what stops lines crossing its letters. */
+.work-map-node button[data-kind="skill"] {
+  border-radius: 0.25em;
+  padding: 0.12em 0.3em;
+  background-color: var(--map-surface, var(--phase-bg));
+  color: var(--phase-ink);
+  font-weight: 560;
+}
+/* Dimmed by mixing, not by opacity: a see-through label would show the lines behind it. */
+.work-map[data-focus] button:not([data-lit]) {
+  color: color-mix(in oklab, var(--phase-ink) 62%, var(--map-surface, var(--phase-bg)));
+}
+.work-map[data-focus] button[data-kind="project"]:not([data-lit]) {
+  background-color: color-mix(in oklab, var(--phase-accent) 20%, var(--map-surface, var(--phase-bg)));
+  color: color-mix(in oklab, var(--phase-ink) 80%, var(--map-surface, var(--phase-bg)));
+}
+.work-map[data-focus] button[data-kind="job"]:not([data-lit]) {
+  background-color: color-mix(in oklab, var(--phase-second) 20%, var(--map-surface, var(--phase-bg)));
+  color: color-mix(in oklab, var(--phase-ink) 80%, var(--map-surface, var(--phase-bg)));
+}
+.work-map button[data-kind="skill"][data-lit],
+.work-map button[data-kind="skill"]:hover {
+  background-color: var(--phase-ink);
+  color: var(--phase-bg);
+}
+.work-map button[data-current] {
+  outline: 3px solid var(--phase-ink);
+  outline-offset: 2px;
+}
+
+/*
+ * The one entrance on the site: the words start scattered and settle into
+ * place, then the lines that explain the arrangement are drawn. It is what
+ * fitting a map like this actually looks like. Nothing else animates in.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .work-map-node {
+    animation: map-settle 1.5s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  .work-map-lines {
+    animation: map-lines 0.7s ease 0.95s backwards;
+  }
+}
+@keyframes map-settle {
+  from {
+    transform: translate(calc(var(--from-x) * 1cqw), calc(var(--from-y) * 1cqh));
+    opacity: 0;
+  }
+  35% {
     opacity: 1;
   }
 }
-
-@media print {
-  .neural-band {
-    display: none !important;
-  }
-}
-
-@keyframes dot-ping {
-  75%,
-  100% {
-    transform: scale(2.4);
+@keyframes map-lines {
+  from {
     opacity: 0;
   }
 }
 
-@media print {
-  .bg-dots,
-  .corner-ticks,
-  .scroll-progress,
-  .nav-indicator {
-    display: none !important;
+/* ===========================================================================
+ * Career chart: every role and course as a bar on one true time axis.
+ * The bars grow from their start date the first time the chart is seen.
+ * `js-motion` is armed before paint and disarmed if the client never loads,
+ * so the bars can never be stuck at zero.
+ * ========================================================================= */
+
+.career-bar {
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--start) * 1%);
+  width: max(calc((var(--end) - var(--start)) * 1%), 0.5rem);
+  height: 0.875rem;
+  transform-origin: 0 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html.js-motion .reveal .career-bar {
+    transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: calc(var(--i, 0) * 90ms);
   }
-  .hud {
-    border-color: #ccc;
-    background: none;
+  html.js-motion .reveal:not([data-revealed]) .career-bar {
+    transform: scaleX(0);
   }
+}
+
+/* A project with no cover shows what it is made of, set to fill the plate. */
+.plate {
+  container-type: size;
+}
+.plate-line {
+  font-size: min(var(--fit-x) * 1cqw, var(--fit-y) * 1cqh);
+  line-height: 0.98;
 }
 
 /* ===========================================================================
  * Chat
- *
- * Three small pieces the assistant needs and nothing else does: the caret that
- * says an answer is still arriving, the animated ellipsis on a running tool,
- * and a scrollbar quiet enough to sit inside a reading column. All three are
- * drawn from the same accent and border tokens as the rest of the page, and
- * all three stop moving under `prefers-reduced-motion`.
  * ========================================================================= */
 
-@layer components {
-  /* A block caret, not a text cursor: it has to stay visible at the end of a
-     line of prose and after a card, where a thin I-beam disappears. */
+.chat-caret {
+  display: inline-block;
+  width: 0.5rem;
+  height: 1.05rem;
+  vertical-align: -0.15rem;
+  background-color: var(--phase-accent);
+}
+/* Trailing dots that count up. The width is reserved, so the line never moves. */
+.chat-ellipsis {
+  display: inline-block;
+  width: 1.25em;
+  text-align: left;
+}
+.chat-ellipsis::after {
+  content: "...";
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+.chat-scroll {
+  scrollbar-width: thin;
+}
+@media (prefers-reduced-motion: no-preference) {
   .chat-caret {
-    display: inline-block;
-    width: 0.4375rem;
-    height: 1.05rem;
-    vertical-align: -0.15rem;
-    border-radius: 1px;
-    background-color: var(--phase-accent);
-    opacity: 0.9;
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .chat-caret {
-      animation: chat-blink 1.1s steps(2, start) infinite;
-    }
-  }
-
-  /* Trailing dots that count up rather than fade: the width is animated in
-     four steps, so the text itself never reflows the line it sits on. */
-  .chat-ellipsis {
-    display: inline-block;
-    width: 1.25em;
-    text-align: left;
+    animation: chat-blink 1.1s steps(2, start) infinite;
   }
   .chat-ellipsis::after {
-    content: "...";
-    display: inline-block;
-    overflow: hidden;
-    vertical-align: bottom;
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .chat-ellipsis::after {
-      width: 0;
-      animation: chat-dots 1.4s steps(4, end) infinite;
-    }
-  }
-
-  .chat-scroll {
-    scrollbar-width: thin;
-    scrollbar-color: color-mix(in oklab, var(--border) 85%, transparent) transparent;
-  }
-  .chat-scroll::-webkit-scrollbar {
-    width: 10px;
-  }
-  .chat-scroll::-webkit-scrollbar-thumb {
-    border: 3px solid transparent;
-    border-radius: 9999px;
-    background-clip: content-box;
-    background-color: color-mix(in oklab, var(--border) 85%, transparent);
-  }
-  .chat-scroll::-webkit-scrollbar-thumb:hover {
-    background-color: color-mix(in oklab, var(--phase-accent) 35%, var(--border));
+    width: 0;
+    animation: chat-dots 1.4s steps(4, end) infinite;
   }
 }
-
 @keyframes chat-blink {
-  0%,
-  100% {
-    opacity: 0.9;
-  }
   50% {
     opacity: 0.1;
   }
@@ -1410,5 +773,33 @@ html[data-scrolled] .site-header {
 @keyframes chat-dots {
   to {
     width: 1.25em;
+  }
+}
+
+/* --- Print: the portfolio doubles as a CV --------------------------------- */
+
+@media print {
+  :root:root:has([data-scope="public"]) {
+    color-scheme: light;
+    --phase-bg: #fff;
+    --phase-lift: #fff;
+    --phase-ink: #000;
+    --phase-quiet: #333;
+    --phase-accent: #000;
+    --phase-accent-foreground: #fff;
+    --phase-second: #444;
+    --phase-second-foreground: #fff;
+  }
+  .site-bar {
+    position: static;
+  }
+  .career-bar {
+    transform: none !important;
+    print-color-adjust: exact;
+  }
+  a[href^="http"]:not([href*="ufs.sh"])::after {
+    content: " (" attr(href) ")";
+    font-size: 0.8em;
+    word-break: break-all;
   }
 }

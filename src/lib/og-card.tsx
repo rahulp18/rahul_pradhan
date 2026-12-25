@@ -5,175 +5,54 @@ import type { ReactNode } from "react";
 /**
  * Shared frame for the social share cards.
  *
- * The share card is the most-seen surface a portfolio has - most people meet
- * it before they ever meet the page - so it carries the same identity as
- * `/classic`: ink-navy field, an accent light pool, and corner registration
- * marks.
+ * Most people meet a portfolio here before they ever meet the page, so the
+ * card is a still of the page: the night palette, the same typeface, and the
+ * same labels as the map (a rectangle is a project, a pill is a job).
  *
- * Colours are the site's own dark-mode tokens converted out of OKLCH,
- * because Satori cannot parse `oklch()`. That includes honouring the
- * project's palette rule: the field is `#0c1017`, never pure black.
+ * The colours are the night tokens from `globals.css` as hex, because Satori
+ * cannot parse `oklch()`. Keep them in step.
  *
- * Satori implements only a subset of CSS - no masks, no repeating background
- * patterns, no `gap`, and every element holding more than a bare string
- * needs an explicit `display`. The marks below are therefore plain
- * positioned divs, which is also how they are cheapest.
- *
- * It also silently drops `right`, so the two right-hand marks simply did not
- * render until every offset was computed from `top` / `left` against the
- * known card size. Verified by rendering the card, not by reading the code.
+ * Satori implements a subset of CSS and drops what it does not know without
+ * an error. Every element holding more than a bare string needs an explicit
+ * `display`, and there is no `right`. Look at the card (`pnpm run og:preview`)
+ * rather than trusting the code.
  */
 export const OG_SIZE = { width: 1200, height: 630 } as const;
 
-export const OG = {
-  bg: "#0c1017",
-  fg: "#eef0f4",
-  muted: "#a2aab8",
-  accent: "#98bbff",
-  dim: "#484d58",
-  line: "#2e333d",
+const OG = {
+  bg: "#001f18",
+  ink: "#ecedde",
+  quiet: "#a8c2b3",
+  project: "#f3d268",
+  onProject: "#0c200b",
+  job: "#78d0e5",
+  onJob: "#001e29",
 } as const;
 
-const TICK = 28;
-const TICK_W = 2;
-const INSET = 44;
-
-const { width: W, height: H } = OG_SIZE;
-
-/** Four corner brackets, inset from the card edge. */
-function Corners() {
-  // [vertical sliver, horizontal sliver] per corner, as absolute top/left.
-  const marks: { left: number; top: number; width: number; height: number }[] = [];
-  for (const left of [true, false]) {
-    for (const top of [true, false]) {
-      const vx = left ? INSET : W - INSET - TICK_W;
-      const hx = left ? INSET : W - INSET - TICK;
-      const vy = top ? INSET : H - INSET - TICK;
-      const hy = top ? INSET : H - INSET - TICK_W;
-      marks.push({ left: vx, top: vy, width: TICK_W, height: TICK });
-      marks.push({ left: hx, top: hy, width: TICK, height: TICK_W });
-    }
-  }
-  return (
-    <div style={{ display: "flex", position: "absolute", top: 0, left: 0, width: W, height: H }}>
-      {marks.map((m, i) => (
-        <div key={i} style={{ position: "absolute", ...m, background: OG.accent, opacity: 0.55 }} />
-      ))}
-    </div>
-  );
-}
+const INSET = 72;
+const ROOM = OG_SIZE.width - INSET * 2;
 
 /**
- * The display face, matching the page. Satori cannot read WOFF2, so this is
- * a static TTF instance committed under `assets/` and loaded the way the
- * Next 16.5 docs prescribe for `ImageResponse` (`process.cwd()` + a repo
- * path), which is what makes it traceable into the deployment bundle.
+ * Satori cannot read WOFF2, so the two cuts the card uses are static TTFs
+ * under `assets/`, loaded the way the Next 16.5 docs prescribe for
+ * `ImageResponse` (`process.cwd()` + a repo path).
  */
 export async function ogFonts() {
-  // Each path must be ONE literal string inside join(). Building the
-  // directory into a variable first defeats Next's file tracing, which then
-  // falls back to bundling the whole of `assets/` - 19MB of .fbx/.glb robot
-  // models - into both OG serverless functions for the sake of 256KB of
-  // fonts. Verified in `.next/server/.../opengraph-image/route.js.nft.json`.
-  const [serif, sans, mono] = await Promise.all([
-    readFile(join(process.cwd(), "assets/fonts/Newsreader-SemiBold.ttf")),
-    readFile(join(process.cwd(), "assets/fonts/Geist-Regular.ttf")),
-    readFile(join(process.cwd(), "assets/fonts/GeistMono-Medium.ttf")),
+  // Each path must be ONE literal string inside join(). Building the directory
+  // into a variable first defeats Next's file tracing, which then bundles the
+  // whole of `assets/` into both share-image functions.
+  const [display, text] = await Promise.all([
+    readFile(join(process.cwd(), "assets/fonts/MonaSans-ExtraBold.ttf")),
+    readFile(join(process.cwd(), "assets/fonts/MonaSans-Medium.ttf")),
   ]);
-  // All three are required: the moment `fonts` is supplied, Satori stops
-  // falling back to its built-in sans and renders EVERY string in whatever
-  // is listed - so shipping the serif alone silently set the whole card in
-  // the serif and collapsed the three voices into one.
   return [
-    { name: "Newsreader", data: serif, style: "normal" as const, weight: 600 as const },
-    { name: "Geist", data: sans, style: "normal" as const, weight: 400 as const },
-    { name: "Geist Mono", data: mono, style: "normal" as const, weight: 500 as const },
+    { name: "Mona Sans", data: display, style: "normal" as const, weight: 800 as const },
+    { name: "Mona Sans", data: text, style: "normal" as const, weight: 500 as const },
   ];
 }
 
-/** The card's headline, in the document voice. */
-export function OgTitle({ children, size }: { children: string; size: number }) {
-  return (
-    <div
-      style={{
-        display: "flex",
-        fontFamily: "Newsreader",
-        fontSize: size,
-        lineHeight: 1.06,
-        letterSpacing: -1,
-      }}
-    >
-      {children}
-    </div>
-  );
-}
-
-/** Mono-voiced eyebrow with the live dot, mirroring the page's HUD. */
-export function OgEyebrow({ children }: { children: string }) {
-  return (
-    <div style={{ display: "flex", alignItems: "center", marginBottom: 36 }}>
-      <div style={{ display: "flex", width: 8, height: 8, borderRadius: 4, background: OG.accent }} />
-      <div
-        style={{
-          display: "flex",
-          marginLeft: 16,
-          fontFamily: "Geist Mono",
-          fontSize: 21,
-          letterSpacing: 5,
-          textTransform: "uppercase",
-          color: OG.accent,
-        }}
-      >
-        {children}
-      </div>
-    </div>
-  );
-}
-
-/**
- * The standfirst under the title.
- *
- * Size steps down with length so a long headline does not wrap to a second
- * line and orphan its last word - at card scale a single widow is the most
- * visible flaw on the whole image.
- */
-export function OgLede({ children }: { children: string }) {
-  const size = children.length > 72 ? 29 : children.length > 52 ? 32 : 36;
-  return (
-    <div style={{ display: "flex", fontSize: size, color: OG.muted, marginTop: 26, lineHeight: 1.35 }}>
-      {children}
-    </div>
-  );
-}
-
-/** A rule, then a row of middot-separated facts. Renders nothing when empty. */
-export function OgFacts({ facts }: { facts: string[] }) {
-  if (facts.length === 0) return null;
-  return (
-    <div style={{ display: "flex", flexDirection: "column" }}>
-      <div style={{ display: "flex", height: 1, background: OG.line, marginTop: 52 }} />
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          marginTop: 28,
-          fontFamily: "Geist Mono",
-          fontSize: 22,
-          color: OG.muted,
-        }}
-      >
-        {facts.map((f, i) => (
-          <div key={f} style={{ display: "flex", alignItems: "center" }}>
-            {i > 0 ? <div style={{ display: "flex", margin: "0 18px", color: OG.dim }}>·</div> : null}
-            <div style={{ display: "flex" }}>{f}</div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-export function OgCard({ children }: { children: ReactNode }) {
+/** `night` is the page. `project` is the solid label a project has on the map, filling the card. */
+export function OgCard({ tone = "night", children }: { tone?: "night" | "project"; children: ReactNode }) {
   return (
     <div
       style={{
@@ -181,28 +60,92 @@ export function OgCard({ children }: { children: ReactNode }) {
         height: "100%",
         display: "flex",
         flexDirection: "column",
-        justifyContent: "center",
-        position: "relative",
-        padding: 96,
-        fontFamily: "Geist",
-        background: OG.bg,
-        color: OG.fg,
+        justifyContent: "space-between",
+        padding: INSET,
+        fontFamily: "Mona Sans",
+        fontWeight: 500,
+        background: tone === "night" ? OG.bg : OG.project,
+        color: tone === "night" ? OG.ink : OG.onProject,
       }}
     >
-      {/* Accent light pool, top-left, matching the page's aurora. */}
-      <div
-        style={{
-          display: "flex",
-          position: "absolute",
-          top: -260,
-          left: -200,
-          width: 820,
-          height: 620,
-          background: "radial-gradient(circle, rgba(152,187,255,0.20), rgba(152,187,255,0) 70%)",
-        }}
-      />
-      <Corners />
       {children}
+    </div>
+  );
+}
+
+/** As large as the text allows on `lines` lines, so a long name never runs off the card. */
+export function OgTitle({
+  children,
+  accent = false,
+  largest = 128,
+  lines = 1,
+}: {
+  children: string;
+  /** Set in the project colour, the way the page sets the owner's name. */
+  accent?: boolean;
+  largest?: number;
+  lines?: number;
+}) {
+  const size = Math.max(44, Math.min(largest, Math.floor((ROOM * lines) / (children.length * 0.66))));
+  return (
+    <div
+      style={{
+        display: "flex",
+        fontWeight: 800,
+        fontSize: size,
+        lineHeight: 1.04,
+        letterSpacing: size * -0.04,
+        ...(accent ? { color: OG.project } : {}),
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+export function OgText({ children }: { children: string }) {
+  return (
+    <div style={{ display: "flex", marginTop: 26, maxWidth: 940, fontSize: 36, lineHeight: 1.35 }}>{children}</div>
+  );
+}
+
+export type OgLabel = { text: string; kind: "project" | "job" };
+
+/** The labels that fit on one row, judged by an estimate of their set width. */
+function fitRow(labels: OgLabel[]): OgLabel[] {
+  let used = 0;
+  return labels.filter((label) => {
+    const width = label.text.length * 17.5 + 62;
+    if (used + width > ROOM) return false;
+    used += width;
+    return true;
+  });
+}
+
+/** One row of map labels. Whatever does not fit on the row is left out. */
+export function OgLabels({ labels }: { labels: OgLabel[] }) {
+  const shown = fitRow(labels);
+  if (shown.length === 0) return null;
+  return (
+    <div style={{ display: "flex" }}>
+      {shown.map((label) => (
+        <div
+          key={`${label.kind}-${label.text}`}
+          style={{
+            display: "flex",
+            marginRight: 16,
+            padding: label.kind === "job" ? "11px 26px" : "11px 20px",
+            borderRadius: label.kind === "job" ? 40 : 8,
+            fontSize: 28,
+            fontWeight: 800,
+            letterSpacing: -0.6,
+            background: label.kind === "job" ? OG.job : OG.project,
+            color: label.kind === "job" ? OG.onJob : OG.onProject,
+          }}
+        >
+          {label.text}
+        </div>
+      ))}
     </div>
   );
 }
